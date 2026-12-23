@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MediCare Guide ระบบประเมินอาการและปฐมพยาบาลเบื้องต้น พร้อมโมเดล 3D และผู้ช่วยถาม-ตอบอัจฉริยะ">
-    <title>MediCare Guide - ระบบประเมินอาการและปฐมพยาบาลเบื้องต้น</title>
+    <title>MediCare Guide - ถาม-ตอบและปฐมพยาบาลเบื้องต้น</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -16,1347 +15,996 @@
         #canvas-3d-container:active { cursor: grabbing; }
         @media print {
             body * { visibility: hidden; }
-            #result-card, #result-card * { visibility: visible; }
-            #result-card { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+            #qa-result-area, #qa-result-area * { visibility: visible; }
+            #qa-result-area { position: absolute; left: 0; top: 0; width: 100%; }
             .no-print { display: none !important; }
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- Top Bar -->
-    <div class="bg-slate-900 text-slate-300 text-xs py-1.5 px-4 border-b border-slate-800">
-        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2">
-            <div class="flex items-center gap-2">
-                <span class="inline-block w-2 h-2 rounded-full bg-teal-400"></span>
-                <span>ระบบสนับสนุนการตัดสินใจและปฐมพยาบาลเบื้องต้น (Preliminary First-Aid System)</span>
-            </div>
-            <div class="flex items-center gap-4">
-                <span>อ้างอิงมาตรฐาน: สภากาชาดไทย & เกณฑ์คัดกรอง สพฉ.</span>
-                <a href="tel:1669" class="text-rose-400 hover:text-rose-300 font-semibold underline decoration-rose-500/50">สายด่วนการแพทย์ฉุกเฉิน: 1669</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Header & Search -->
-    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-                <div class="bg-teal-700 text-white p-2.5 rounded-lg shadow-sm border border-teal-800">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-[1440px] mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-teal-700 text-white p-2 rounded-xl shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
                 </div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                        MediCare Guide <span class="text-teal-700 font-semibold">| ระบบประเมินอาการและปฐมพยาบาลเบื้องต้น</span>
-                    </h1>
-                    <p class="text-xs text-slate-500">3D Pictogram Triage & Smart First-Aid Q&A Assistant</p>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">MediCare Guide</h1>
+                    <p class="text-[11px] text-slate-500">ระบบถาม-ตอบและปฐมพยาบาลเบื้องต้น (โมเดล 3D อนาโตมีแยกชาย / หญิง)</p>
                 </div>
             </div>
-            <div class="relative w-full md:w-80">
-                <div class="relative">
-                    <input type="text" id="global-search" placeholder="ค้นหาอาการด่วน เช่น เลือดกำเดา, ลวก, ตะคริว..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none transition">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                </div>
-                <div id="search-results-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
-            </div>
+            <a href="tel:1669" class="px-3.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                ฉุกเฉิน 1669
+            </a>
         </div>
     </header>
 
-    <!-- Medical Disclaimer -->
-    <div class="bg-amber-50/90 border-b border-amber-200 px-4 py-2.5">
-        <div class="max-w-6xl mx-auto flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-amber-900">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-            </svg>
-            <p><strong>ข้อกำหนดทางการแพทย์:</strong> ข้อมูลในเว็บไซต์นี้จัดทำขึ้นเพื่อการคัดกรองและปฐมพยาบาล<strong>เบื้องต้น</strong>เท่านั้น ไม่ถือเป็นการวินิจฉัยโรคทางการแพทย์ หากมีอาการรุนแรงหรือฉุกเฉินโปรดติดต่อสถานพยาบาลทันที</p>
-        </div>
-    </div>
+    <!-- Main 3-Column Workspace -->
+    <main class="max-w-[1440px] mx-auto px-4 py-6 flex-grow w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-    <!-- Main Workspace -->
-    <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- Left Panel: 3D Pictogram -->
-            <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col">
-                <div class="border-b border-slate-100 pb-3 mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">ขั้นตอนที่ 1 (Step 1)</span>
-                        <h2 class="text-base font-bold text-slate-900">เลือกตำแหน่งร่างกาย (3D)</h2>
-                    </div>
-                    <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
-                        <button type="button" id="btn-gender-male" onclick="setGender('male')" class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white shadow-sm transition">♂ เพศชาย</button>
-                        <button type="button" id="btn-gender-female" onclick="setGender('female')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">♀ เพศหญิง</button>
+            <!-- Left Column: Region Selector & Example Symptoms -->
+            <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-4 order-2 lg:order-1">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-slate-800">ส่วนร่างกาย</h2>
+                    <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                        <button type="button" id="btn-gender-male" onclick="setGender('male')" class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white transition">♂ ชาย</button>
+                        <button type="button" id="btn-gender-female" onclick="setGender('female')" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">♀ หญิง</button>
                     </div>
                 </div>
 
-                <div class="relative rounded-xl overflow-hidden border border-slate-300 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 mb-3 shadow-inner">
-                    <div id="canvas-3d-container" class="w-full h-80 sm:h-96 relative"></div>
-                    <div class="absolute top-2.5 left-2.5 right-2.5 flex justify-between items-start pointer-events-none gap-2">
-                        <span class="bg-slate-900/75 backdrop-blur-sm text-slate-300 text-[10px] px-2 py-1 rounded border border-slate-700">ลากหมุน 360° • คลิกที่หุ่นเพื่อเลือกจุด</span>
-                        <span id="hover-3d-badge" class="bg-slate-900/85 backdrop-blur-sm text-sky-300 text-xs font-semibold px-2.5 py-1 rounded border border-sky-500/50">เลือก: ศีรษะและใบหน้า</span>
-                    </div>
-                    <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5 bg-slate-900/85 backdrop-blur-sm p-1.5 rounded-lg border border-slate-700/80">
-                        <button type="button" id="btn-xray" onclick="toggleWireframe()" class="px-2.5 py-1 rounded text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-600 transition">โหมดโครงร่าง</button>
-                        <button type="button" id="btn-rotate" onclick="toggleAutoRotate()" class="px-2.5 py-1 rounded text-[11px] font-medium bg-teal-700/80 hover:bg-teal-600 text-white border border-teal-500/50 transition">หมุนอัตโนมัติ: เปิด</button>
-                        <button type="button" onclick="resetCamera()" class="px-2.5 py-1 rounded text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">รีเซ็ตมุมกล้อง</button>
-                    </div>
-                </div>
+                <div class="flex flex-wrap gap-1.5" id="main-category-buttons"></div>
 
-                <div class="mb-4">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">1.1 หมวดหมู่ระบบร่างกายหลัก</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="main-category-buttons"></div>
-                </div>
-
-                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mt-auto">
-                    <label class="block text-xs font-bold text-teal-800 mb-2" id="sub-category-label">1.2 ระบุอวัยวะย่อยในหมวด "ศีรษะและใบหน้า"</label>
-                    <div class="flex flex-wrap gap-2" id="sub-category-buttons"></div>
+                <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold text-slate-700">ตัวอย่าง (<span id="ref-gender-label" class="text-sky-700">ชาย</span>): <span id="ref-part-name" class="text-teal-700">ศีรษะและใบหน้า</span></h3>
+                    </div>
+                    <ul id="ref-symptoms-list" class="grid grid-cols-1 gap-1.5 text-xs text-slate-700"></ul>
+                    <p class="text-[11px] text-slate-400 mt-2.5">* คลิกชื่ออาการเพื่อนำไปถามในระบบ Q&A ด้านขวา</p>
                 </div>
             </div>
 
-            <!-- Right Panel: Smart Q&A, Info & Assessment -->
-            <div class="lg:col-span-7 flex flex-col gap-6">
+            <!-- Center Column: Enlarged 3D Anatomy Model Viewer -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs order-1 lg:order-2 lg:sticky lg:top-20">
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
+                    <div id="canvas-3d-container" class="w-full h-[380px] sm:h-[460px] lg:h-[540px]"></div>
+                    <div class="absolute top-3 left-3 right-3 flex justify-between items-center pointer-events-none">
+                        <span class="bg-slate-900/75 text-slate-300 text-[11px] px-2.5 py-1 rounded-lg">คลิกที่หุ่นเพื่อเลือกส่วนร่างกาย</span>
+                        <span id="hover-3d-badge" class="bg-slate-900/85 text-sky-300 text-xs font-semibold px-3 py-1 rounded-lg border border-sky-500/40">ศีรษะและใบหน้า</span>
+                    </div>
+                    <div id="auto-switch-toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-pink-600/95 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg pointer-events-none whitespace-nowrap">
+                        สลับโมเดลอัตโนมัติ
+                    </div>
+                    <div class="absolute bottom-3 left-3 right-3 flex justify-between gap-2 bg-slate-900/85 p-1.5 rounded-xl">
+                        <button type="button" id="btn-xray" onclick="toggleWireframe()" class="px-3 py-1.5 rounded-lg text-xs text-teal-300 hover:bg-slate-800 transition">โครงร่าง</button>
+                        <button type="button" id="btn-rotate" onclick="toggleAutoRotate()" class="px-3 py-1.5 rounded-lg text-xs bg-teal-700 text-white transition">หมุน: เปิด</button>
+                        <button type="button" onclick="resetCamera()" class="px-3 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition">รีเซ็ตมุม</button>
+                    </div>
+                </div>
+            </div>
 
-                <!-- Smart Q&A Card -->
-                <div class="bg-white rounded-xl shadow-sm border border-teal-200 overflow-hidden">
-                    <div class="bg-gradient-to-r from-teal-800 to-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <!-- Right Column: Global Smart Q&A System & Results -->
+            <div class="lg:col-span-4 space-y-4 order-3">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">ถาม-ตอบอาการเบื้องต้น</h2>
+                            <p class="text-[11px] text-slate-500 mt-0.5">พิมพ์อาการภาษาพูดได้ ระบบจะสลับโมเดลตามเพศของอาการให้อัตโนมัติ</p>
+                        </div>
+                        <span id="db-count-badge" class="shrink-0 text-[10px] font-semibold bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded-full">-- หัวข้อ</span>
+                    </div>
+
+                    <textarea id="symptom-input" rows="2" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); askQuestion(); }" placeholder="เช่น ปวดประจำเดือน, ปวดอัณฑะ, ตัวร้อน, อ้วก, หมากัด, แมงกะพรุน..." class="w-full p-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none transition resize-none"></textarea>
+
+                    <div class="space-y-2.5">
+                        <div>
+                            <span class="block text-[11px] font-semibold text-slate-600 mb-1">ระดับความรุนแรงของอาการ</span>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" id="sev-btn-mild" onclick="setSeverity('mild')" class="py-1.5 px-2 rounded-lg text-xs font-bold border border-teal-600 bg-teal-50 text-teal-800 transition">เล็กน้อย</button>
+                                <button type="button" id="sev-btn-moderate" onclick="setSeverity('moderate')" class="py-1.5 px-2 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:border-amber-300 transition">ปานกลาง</button>
+                                <button type="button" id="sev-btn-severe" onclick="setSeverity('severe')" class="py-1.5 px-2 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:border-rose-300 transition">รุนแรง</button>
+                            </div>
+                        </div>
+                        <button type="button" onclick="askQuestion()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-heading font-semibold text-sm py-2.5 px-4 rounded-xl transition shadow-xs">
+                            วิเคราะห์และตอบ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Follow-up Clarification Box -->
+                <div id="clarify-box" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
+                    <div class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">?</span>
+                        <div>
+                            <h3 class="text-xs font-bold text-sky-900">ขอสอบถามอาการเพิ่มเติม</h3>
+                            <p class="text-[11px] text-slate-600 mt-0.5">ยังไม่พบคำที่ตรงชัดเจนจาก "<strong id="clarify-orig-query" class="text-slate-900"></strong>" กรุณาระบุตำแหน่งหรืออาการร่วมเพิ่มเติม</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <input type="text" id="clarify-input" onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitClarification(); }" placeholder="พิมพ์อาการเพิ่มเติมที่นี่..." class="w-full px-3 py-2 text-sm bg-white border border-sky-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                        <button type="button" onclick="submitClarification()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+                            วิเคราะห์อีกครั้ง
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Final Not Found Box -->
+                <div id="not-found-box" class="hidden bg-slate-100 border border-slate-300 rounded-2xl p-4 text-xs text-slate-700">
+                    <p class="font-bold text-slate-900 mb-1">ไม่พบข้อมูลที่ตรงกับอาการในระบบ</p>
+                    <p class="text-slate-600 leading-relaxed">กรุณาปรึกษาแพทย์ เภสัชกร หรือหากมีอาการรุนแรงให้โทร <strong>1669</strong></p>
+                </div>
+
+                <!-- Q&A Result Card -->
+                <div id="qa-result-area">
+                    <div id="result-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-slate-900 text-white px-4 py-3.5 flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-[10px] text-teal-300" id="report-timestamp">--</p>
+                                <span id="res-gender-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-700 text-slate-200">ใช้ได้ทั้งสองเพศ</span>
+                            </div>
+                            <h3 class="text-sm sm:text-base font-bold leading-snug" id="res-title">ผลการวิเคราะห์เบื้องต้น</h3>
+                            <span id="res-urgency-tag" class="self-start px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200">ดูแลเบื้องต้นได้</span>
+                        </div>
+
+                        <div class="p-4 space-y-3.5">
+                            <div class="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg text-[11px] text-slate-600">
+                                คำถาม: <strong id="res-query-echo" class="text-slate-900"></strong>
+                            </div>
+
+                            <div id="direct-qa-box" class="bg-teal-50/70 border-l-4 border-teal-600 p-3 rounded-r-xl">
+                                <h4 class="text-[11px] font-bold text-teal-900 mb-0.5">คำตอบตรงประเด็น</h4>
+                                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed" id="direct-qa-text"></p>
+                            </div>
+
+                            <div id="gender-note-box" class="hidden bg-sky-50 border border-sky-200 p-3 rounded-xl">
+                                <h4 class="text-[11px] font-bold text-sky-900 mb-0.5">ข้อแตกต่างระหว่างเพศ / กลุ่มวัย</h4>
+                                <p class="text-xs text-slate-700 leading-relaxed" id="res-gender-note"></p>
+                            </div>
+
+                            <div id="red-flag-alert" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-xl">
+                                <p class="text-xs font-bold text-rose-800">⚠️ พบสัญญาณเสี่ยงหรือความรุนแรงสูง ควรพบแพทย์หรือโทร 1669 ทันที</p>
+                            </div>
+
                             <div>
-                                <h2 class="text-sm sm:text-base font-bold">ผู้ช่วยถาม-ตอบอาการเบื้องต้นอัจฉริยะ (Smart Q&A)</h2>
-                                <p class="text-[11px] text-teal-200">วิเคราะห์เจตนาคำถาม (ประคบร้อน/เย็น, ยา, ข้อห้าม) และชี้จุดบนหุ่น 3D อัตโนมัติ</p>
+                                <h4 class="text-[11px] font-bold text-slate-500 uppercase mb-1">สาเหตุที่พบบ่อย</h4>
+                                <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100" id="res-causes"></p>
                             </div>
-                        </div>
-                        <button type="button" onclick="clearChatHistory()" class="text-[11px] bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded text-slate-200 transition">ล้างแชท</button>
-                    </div>
 
-                    <div class="p-4 bg-slate-50/70">
-                        <div class="mb-3">
-                            <span class="text-[11px] font-bold text-slate-500 block mb-1.5">ตัวอย่างคำถามด่วน (คลิกเพื่อทดสอบระบบ):</span>
-                            <div class="flex flex-wrap gap-1.5">
-                                <button type="button" onclick="askSampleQuestion('ข้อเท้าพลิกประคบร้อนหรือเย็น?')" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 transition">ข้อเท้าพลิกประคบร้อนหรือเย็น?</button>
-                                <button type="button" onclick="askSampleQuestion('ปวดท้องน้อยด้านขวาอันตรายไหม?')" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white hover:bg-rose-50 text-rose-800 border border-rose-200 transition">ปวดท้องน้อยด้านขวาอันตรายไหม?</button>
-                                <button type="button" onclick="askSampleQuestion('โดนน้ำร้อนลวกมือทำไง?')" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 transition">โดนน้ำร้อนลวกมือทำไง?</button>
-                                <button type="button" onclick="askSampleQuestion('เลือดกำเดาไหลเงยหน้าได้ไหม?')" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 transition">เลือดกำเดาไหลเงยหน้าได้ไหม?</button>
-                            </div>
-                        </div>
-
-                        <div id="qa-chat-messages" class="space-y-3 max-h-64 overflow-y-auto pr-1 mb-3">
-                            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800">MediCare Assistant</span>
-                                    <span class="text-[11px] text-slate-400">พร้อมตอบคำถามเบื้องต้น</span>
+                            <div class="space-y-2.5">
+                                <div class="bg-teal-50/40 p-3 rounded-xl border border-teal-100">
+                                    <h4 class="text-[11px] font-bold text-teal-800 uppercase mb-1.5">สิ่งที่ควรทำ</h4>
+                                    <ul class="space-y-1 text-xs text-slate-700 list-disc list-inside leading-relaxed" id="res-steps"></ul>
                                 </div>
-                                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">พิมพ์คำถามเกี่ยวกับอาการหรือวิธีปฐมพยาบาลได้เลยครับ ระบบจะตอบตรงประเด็นและสลับอวัยวะบนหุ่น 3D ให้อัตโนมัติ</p>
-                            </div>
-                        </div>
-
-                        <form onsubmit="handleChatSubmit(event)" class="flex gap-2">
-                            <input type="text" id="qa-chat-input" placeholder="พิมพ์คำถาม เช่น ก้างปลาติดคอกลืนข้าวเหนียวได้ไหม, เป็นตะคริวทำไง..." class="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none">
-                            <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-heading font-semibold px-4 py-2.5 rounded-lg transition shrink-0">ถามคำถาม</button>
-                        </form>
-                    </div>
-                </div>
-                
-                <!-- Anatomical Reference Card -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200" id="display-main-cat">หมวดหมู่: ศีรษะและใบหน้า</span>
-                                <span class="inline-block px-2 py-0.5 rounded text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200" id="display-gender-tag">สรีระ: เพศชาย</span>
-                            </div>
-                            <h2 class="text-xl font-bold text-slate-900" id="display-organ-title">ศีรษะและสมอง</h2>
-                        </div>
-                        <span class="text-xs text-slate-400 font-mono" id="organ-code-badge">REF: ANAT-HEAD-01</span>
-                    </div>
-                    <p class="text-sm text-slate-600 leading-relaxed mb-4" id="display-organ-desc"></p>
-                    <div class="bg-slate-50 rounded-lg p-3.5 border border-slate-200/70">
-                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">กลุ่มอาการทางคลินิกที่พบบ่อย:</h3>
-                        <div class="flex flex-wrap gap-1.5" id="display-common-symptoms"></div>
-                    </div>
-                </div>
-
-                <!-- Symptom Assessment Input Card -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                    <div class="border-b border-slate-100 pb-3 mb-4">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">ขั้นตอนที่ 2 (Step 2)</span>
-                        <h2 class="text-base font-bold text-slate-900">บันทึกอาการเพื่อออกใบสรุปการปฐมพยาบาลเบื้องต้น</h2>
-                    </div>
-
-                    <div class="mb-3">
-                        <span class="text-xs font-semibold text-slate-600 block mb-1.5">ตัวเลือกอาการด่วน (คลิกเพื่อเพิ่มลงในช่องบันทึก):</span>
-                        <div class="flex flex-wrap gap-2" id="quick-symptom-tags"></div>
-                    </div>
-
-                    <div class="mb-4">
-                        <div class="flex justify-between items-center mb-1">
-                            <label for="symptom-input" class="text-xs font-semibold text-slate-700">รายละเอียดอาการที่พบ</label>
-                            <button type="button" onclick="document.getElementById('symptom-input').value=''" class="text-xs text-slate-400 hover:text-slate-600">ล้างข้อความ</button>
-                        </div>
-                        <textarea id="symptom-input" rows="2" class="w-full rounded-lg border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none transition" placeholder="ระบุลักษณะอาการ ตำแหน่งที่เจ็บ หรือสาเหตุ..."></textarea>
-                    </div>
-
-                    <div class="mb-5 bg-slate-50 p-4 rounded-lg border border-slate-200">
-                        <div class="flex justify-between items-center mb-2">
-                            <label for="severity-range" class="text-xs font-bold text-slate-700">ระดับความรุนแรงของอาการ (Severity Score: 1–10)</label>
-                            <span id="severity-badge" class="px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">ระดับ 3 - เล็กน้อย</span>
-                        </div>
-                        <input type="range" id="severity-range" min="1" max="10" value="3" oninput="updateSeverityLabel(this.value)" class="w-full accent-teal-700 cursor-pointer">
-                        <div class="flex justify-between text-[11px] text-slate-500 mt-1 font-medium">
-                            <span>1–3: อาการเล็กน้อย</span>
-                            <span>4–7: อาการปานกลาง</span>
-                            <span>8–10: รุนแรง/ฉุกเฉิน</span>
-                        </div>
-                    </div>
-
-                    <button type="button" onclick="evaluateSymptoms()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-heading font-semibold py-3 px-4 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                        </svg>
-                        ประเมินอาการและออกใบสรุปปฐมพยาบาลเบื้องต้น
-                    </button>
-                </div>
-
-                <!-- Assessment Report Card -->
-                <div id="result-card" class="hidden bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden">
-                    <div class="bg-slate-900 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div>
-                            <div class="flex items-center gap-2 text-xs text-teal-300 font-mono mb-0.5">
-                                <span>PRELIMINARY FIRST-AID REPORT</span>
-                                <span>•</span>
-                                <span id="report-timestamp">--/--/---- --:--</span>
-                            </div>
-                            <h3 class="text-base sm:text-lg font-bold" id="res-title">ใบสรุปแนวทางการปฐมพยาบาลเบื้องต้น</h3>
-                        </div>
-                        <span id="res-urgency-tag" class="self-start sm:self-auto px-3 py-1 rounded text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">ดูแลเบื้องต้นได้</span>
-                    </div>
-
-                    <div class="p-5 space-y-4">
-                        <div id="direct-qa-box" class="hidden bg-sky-50 border-l-4 border-sky-600 p-4 rounded-r-lg">
-                            <h4 class="text-xs font-bold text-sky-900 uppercase tracking-wider mb-1">คำตอบตรงประเด็นตามคำถามของคุณ (Direct Answer)</h4>
-                            <p class="text-sm text-sky-950 font-medium leading-relaxed" id="direct-qa-text"></p>
-                        </div>
-
-                        <div id="red-flag-box" class="hidden bg-rose-50 border-l-4 border-rose-600 p-4 rounded-r-lg">
-                            <div class="flex items-start gap-2.5">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                                </svg>
-                                <div>
-                                    <h4 class="text-sm font-bold text-rose-900">แจ้งเตือนสัญญาณอันตรายเร่งด่วน (Red Flag Alert)</h4>
-                                    <p class="text-xs text-rose-800 mt-1 leading-relaxed" id="red-flag-text"></p>
+                                <div class="bg-rose-50/40 p-3 rounded-xl border border-rose-100">
+                                    <h4 class="text-[11px] font-bold text-rose-800 uppercase mb-1.5">สิ่งที่ไม่ควรทำ / ข้อห้าม</h4>
+                                    <ul class="space-y-1 text-xs text-slate-700 list-disc list-inside leading-relaxed" id="res-donot"></ul>
                                 </div>
                             </div>
-                        </div>
 
-                        <div>
-                            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">1. การประเมินแนวโน้มสาเหตุเบื้องต้น (Probable Causes)</h4>
-                            <p class="text-sm text-slate-800 bg-slate-50 p-3.5 rounded-lg border border-slate-200 leading-relaxed" id="res-causes"></p>
-                        </div>
+                            <div class="bg-rose-50/80 p-3 rounded-xl border border-rose-200">
+                                <h4 class="text-[11px] font-bold text-rose-900 uppercase mb-1">สัญญาณอันตราย (Red Flags)</h4>
+                                <ul class="space-y-1 text-xs text-rose-900 list-disc list-inside leading-relaxed" id="res-doctor"></ul>
+                            </div>
 
-                        <div>
-                            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">2. ขั้นตอนการปฐมพยาบาลเบื้องต้น (First-Aid Protocol)</h4>
-                            <ol class="space-y-2 text-sm text-slate-800 list-decimal list-inside bg-teal-50/40 p-4 rounded-lg border border-teal-200/80 leading-relaxed" id="res-steps"></ol>
-                        </div>
+                            <div id="res-refs-box" class="hidden pt-2.5 border-t border-slate-100">
+                                <h4 class="text-[10px] font-bold text-slate-400 uppercase mb-1">แหล่งอ้างอิง</h4>
+                                <div class="space-y-1 text-[11px] text-slate-600" id="res-refs"></div>
+                            </div>
 
-                        <div class="bg-rose-50/60 p-3.5 rounded-lg border border-rose-200/80">
-                            <h4 class="text-xs font-bold text-rose-800 uppercase tracking-wider mb-1">3. ข้อห้ามปฏิบัติที่สำคัญ (Contraindications / Do Not)</h4>
-                            <p class="text-xs sm:text-sm text-rose-900 leading-relaxed" id="res-donot"></p>
-                        </div>
-
-                        <div class="bg-amber-50/80 p-3.5 rounded-lg border border-amber-200">
-                            <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wider mb-1">4. เกณฑ์การส่งต่อสถานพยาบาล (When to Seek Medical Care)</h4>
-                            <p class="text-xs sm:text-sm text-amber-900 leading-relaxed" id="res-doctor"></p>
-                        </div>
-
-                        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
-                            <span class="text-[11px] text-slate-400">เอกสารสรุปผลเบื้องต้นสำหรับใช้อ้างอิงส่วนบุคคล</span>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="copyReportText()" id="btn-copy-report" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">คัดลอกสรุปอาการ</button>
-                                <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white transition">พิมพ์ / บันทึก PDF</button>
+                            <div class="pt-2.5 border-t border-slate-100 flex justify-end gap-2 no-print">
+                                <button type="button" onclick="copyReportText()" id="btn-copy-report" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">คัดลอก</button>
+                                <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white transition">พิมพ์ / PDF</button>
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <p class="text-[10px] text-slate-400 px-1 leading-relaxed">
+                    หมายเหตุ: ข้อมูลนี้ใช้เพื่อการคัดกรองและปฐมพยาบาลเบื้องต้นเท่านั้น ไม่ถือเป็นการวินิจฉัยโรคทางการแพทย์
+                </p>
             </div>
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-slate-900 text-slate-400 mt-12 py-6 px-4 text-xs border-t border-slate-800">
-        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
-            <div>
-                <p class="font-semibold text-slate-200">MediCare Guide — ระบบประเมินอาการและปฐมพยาบาลเบื้องต้น</p>
-                <p class="mt-0.5">จัดทำขึ้นเพื่อเป็นคู่มือให้ความรู้และแนวทางปฏิบัติเบื้องต้นตามมาตรฐานสากล ไม่สามารถใช้ทดแทนการรักษาจากบุคลากรทางการแพทย์</p>
-            </div>
-            <div class="text-slate-500 font-mono">VERSION 8.1 • SMART Q&A & 3D PICTOGRAM</div>
-        </div>
-    </footer>
-
     <script>
-        const bodyData = {
+        // 1. 3D Reference Panel Data (Gender-aware)
+        const bodyRegions = {
             head: {
                 name: "ศีรษะและใบหน้า",
-                subOrgans: {
-                    brain: {
-                        code: "ANAT-HEAD-01",
-                        name: "ศีรษะและสมอง",
-                        desc: "ศูนย์กลางควบคุมระบบประสาทส่วนกลาง การรับรู้ การสั่งการ และสมดุลการทรงตัว ไวต่อแรงกระแทกและการเปลี่ยนแปลงของความดันโลหิต",
-                        common: ["ปวดศีรษะตึงเครียด", "ไมเกรน", "เวียนศีรษะบ้านหมุน", "ศีรษะกระแทก"],
-                        quickTags: ["ปวดหัวตุบๆ ข้างเดียว", "เวียนหัว หน้ามืด", "ศีรษะกระแทกของแข็ง", "ปวดตึงท้ายทอย"],
-                        rules: [
-                            {
-                                keywords: ["กระแทก", "ชน", "ล้ม", "หัวโน"],
-                                directCompress: "ให้ 'ประคบเย็น' ทันทีด้วยผ้าสะอาดห่อน้ำแข็งหรือเจลเย็นบริเวณที่บวมโน ครั้งละ 15–20 นาที เพื่อลดเลือดออกใต้ผิวหนังและลดบวม (ห้ามประคบร้อนในช่วง 48 ชั่วโมงแรก)",
-                                directMeds: "ห้ามรับประทานยาแก้ปวดกลุ่มแอสไพรินหรือไอบูโพรเฟนเพราะอาจเพิ่มความเสี่ยงเลือดออกในสมอง หากปวดเล็กน้อยควรรอสังเกตอาการทางระบบประสาทก่อน",
-                                directDanger: "อันตรายสูงหากมีอาการอาเจียนพุ่ง ซึมลง สับสน พูดไม่ชัด แขนขาอ่อนแรง รูม่านตาไม่เท่ากัน หรือมีเลือด/น้ำใสไหลออกจากหูหรือจมูก ต้องนำส่งโรงพยาบาลทันที",
-                                causes: "การบาดเจ็บของเนื้อเยื่ออ่อนบริเวณหนังศีรษะ หรือภาวะสมองกระทบกระเทือนเบื้องต้น",
-                                steps: ["ให้ผู้ป่วยนั่งหรือนอนพักนิ่งๆ ในที่ปลอดภัย หลีกเลี่ยงการขยับศีรษะอย่างรวดเร็ว", "ใช้ผ้าสะอาดห่อน้ำแข็งหรือเจลเย็นประคบบริเวณที่บวมโน ครั้งละ 15–20 นาที", "เฝ้าสังเกตระดับความรู้สึกตัวและการตอบสนองอย่างใกล้ชิดอย่างน้อย 24 ชั่วโมง"],
-                                donot: "ห้ามรับประทานยาแก้ปวดกลุ่มแอสไพรินหรือไอบูโพรเฟนเพราะอาจเพิ่มความเสี่ยงเลือดออกในสมอง และห้ามปล่อยให้ผู้ป่วยหลับลึกโดยไม่ปลุกเช็กอาการ",
-                                doctor: "อาเจียนพุ่ง ซึมลง สับสน พูดไม่ชัด แขนขาอ่อนแรง รูม่านตาไม่เท่ากัน หรือมีเลือด/น้ำใสไหลออกจากหูหรือจมูก"
-                            },
-                            {
-                                keywords: ["เป็นลม", "หน้ามืด", "แดด", "ฮีทสโตรก"],
-                                directCompress: "ใช้ผ้าชุบน้ำเย็นเช็ดตามซอกคอ รักแร้ และขาหนีบ เพื่อระบายความร้อน และให้นอนราบยกปลายเท้าสูงกว่าระดับหัวใจ",
-                                directMeds: "หากรู้สึกตัวดีแล้วให้ค่อยๆ จิบน้ำสะอาดหรือน้ำเกลือแร่ทีละน้อย ห้ามกรอกน้ำเข้าปากขณะที่ผู้ป่วยยังหมดสติ",
-                                directDanger: "หากตัวร้อนจัดแต่ไม่มีเหงื่อออก สับสน หรือหมดสติไม่ฟื้นภายใน 1–2 นาที (สงสัยฮีทสโตรก) ให้โทร 1669 ทันที",
-                                causes: "ภาวะความดันโลหิตตกชั่วคราว ภาวะขาดน้ำ หรือการสัมผัสความร้อนสูงเกินไป",
-                                steps: ["พาผู้ป่วยเข้าที่ร่ม อากาศถ่ายเทสะดวก และคลายเสื้อผ้าให้หลวม", "ให้นอนหงายราบและหนุนปลายเท้าให้สูงกว่าระดับหัวใจประมาณ 30 เซนติเมตร", "ใช้ผ้าชุบน้ำเย็นเช็ดหน้าและซอกคอ เมื่อรู้สึกตัวดีค่อยให้จิบน้ำช้าๆ"],
-                                donot: "ห้ามมุงล้อมรอบผู้ป่วยจนอากาศไม่ถ่ายเท และห้ามกรอกน้ำหรือยาขณะผู้ป่วยยังไม่รู้สึกตัวเต็มที่",
-                                doctor: "หมดสติไม่ฟื้นภายใน 2 นาที ตัวร้อนจัดผิวแห้ง หรือมีอาการเจ็บแน่นหน้าอกร่วมด้วย"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "หากปวดศีรษะแบบตุบๆ (ไมเกรน) ให้ประคบเย็นบริเวณหน้าผากหรือขมับ แต่หากปวดตึงกล้ามเนื้อต้นคอและท้ายทอยให้ประคบอุ่นครั้งละ 15–20 นาที",
-                            directMeds: "สามารถรับประทานยาพาราเซตามอล 500 มก. (1–2 เม็ด ตามน้ำหนักตัว) และพักผ่อนในห้องที่เงียบและมืดสนิท",
-                            directDanger: "ปวดศีรษะรุนแรงเฉียบพลันที่สุดในชีวิต มีไข้สูง คอแข็ง อาเจียน หรือแขนขาอ่อนแรง ถือเป็นสัญญาณอันตรายต้องรีบพบแพทย์",
-                            causes: "ภาวะกล้ามเนื้อคอและศีรษะตึงตัวจากความเครียด ไมเกรน หรือพักผ่อนไม่เพียงพอ",
-                            steps: ["พักสายตาและนอนพักในห้องที่เงียบสงบ แสงสว่างน้อย และอากาศถ่ายเทได้ดี", "ประคบเย็นบริเวณหน้าผากหรือประคบอุ่นบริเวณท้ายทอยตามลักษณะอาการปวด", "จิบน้ำสะอาดให้เพียงพอ และรับประทานยาพาราเซตามอลตามขนาดที่แนะนำ"],
-                            donot: "ห้ามรับประทานยาแก้ปวดเกินขนาดที่กำหนด และหลีกเลี่ยงเครื่องดื่มที่มีแอลกอฮอล์",
-                            doctor: "ปวดศีรษะรุนแรงเฉียบพลันที่สุดในชีวิต มีไข้สูง คอแข็ง อาเจียน หรือปวดต่อเนื่องเกิน 72 ชั่วโมง"
-                        }
-                    },
-                    eyes: {
-                        code: "ANAT-HEAD-02",
-                        name: "ดวงตา",
-                        desc: "อวัยวะรับภาพที่มีความบอบบางสูง ประกอบด้วยกระจกตา เยื่อบุตา และเส้นประสาทตา เสี่ยงต่อการเกิดแผลถลอกและติดเชื้อได้ง่าย",
-                        common: ["ฝุ่น/ผงเข้าตา", "สารเคมีกระเด็นเข้าตา", "เยื่อบุตาอักเสบ/ตาแดง", "อาการตาแห้ง"],
-                        quickTags: ["ฝุ่นหรือเศษผงเข้าตา", "สารเคมีกระเด็นเข้าตา", "ตาแดง คันเคืองตา", "ปวดตา ตาพร่ามัว"],
-                        rules: [
-                            {
-                                keywords: ["สารเคมี", "น้ำยา", "กรด", "ด่าง", "เข้าตา"],
-                                directCompress: "ห้ามประคบหรือปิดตาทับ ให้เปิดน้ำสะอาดหรือน้ำเกลือล้างตาต่อเนื่องทันที 15–20 นาทีโดยแหวกเปลือกตาให้กว้าง",
-                                directMeds: "ห้ามหยอดยาใดๆ เองเด็ดขาด ใช้เฉพาะน้ำสะอาดหรือน้ำเกลือปราศจากเชื้อ (Normal Saline) ล้างออกเท่านั้น",
-                                directDanger: "อันตรายระดับวิกฤตต่อกระจกตา ต้องล้างตาทันที 15–20 นาที แล้วรีบไปพบจักษุแพทย์พร้อมฉลากสารเคมี",
-                                causes: "การระคายเคืองหรือการไหม้ของกระจกตาและเยื่อบุตาจากสารเคมี (ภาวะฉุกเฉินทางจักษุ)",
-                                steps: ["รีบล้างตาด้วยน้ำสะอาดหรือน้ำเกลือปราศจากเชื้อ (Normal Saline) ทันทีโดยแหวกเปลือกตาให้กว้าง", "ให้น้ำไหลผ่านดวงตาจากหัวตาไปหางตาต่อเนื่องนานอย่างน้อย 15–20 นาที", "รีบนำส่งโรงพยาบาลทันทีพร้อมนำฉลากสารเคมีติดตัวไปด้วย"],
-                                donot: "ห้ามขยี้ตาเด็ดขาด ห้ามใช้สารเคมีอื่นมาล้างหักล้างฤทธิ์ และห้ามหยอดยาใดๆ เอง",
-                                doctor: "ต้องไปพบจักษุแพทย์ทันทีในทุกกรณีที่สารเคมีเข้าตา"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ประคบเย็นบริเวณเปลือกตาที่ปิดสนิทด้วยผ้าสะอาดชุบน้ำเย็น ครั้งละ 10–15 นาที เพื่อลดอาการคัน บวม และระคายเคือง",
-                            directMeds: "ใช้น้ำตาเทียมชนิดปราศจากสารกันเสีย (Preservative-free) หยอดเพื่อล้างสิ่งแปลกปลอมและเพิ่มความชุ่มชื้น ห้ามซื้อยาหยอดตาสเตียรอยด์ใช้เอง",
-                            directDanger: "หากตาแดงจัด มีขี้ตาสีเขียวเหลืองมาก ปวดเบ้าตารุนแรง หรือตามัวลง ต้องรีบพบจักษุแพทย์",
-                            causes: "ภาวะตาแห้ง ฝุ่นเข้าตา หรือเยื่อบุตาอักเสบจากภูมิแพ้",
-                            steps: ["หยุดพักการใช้สายตา หลับตาพักในที่ร่มประมาณ 15–20 นาที", "ใช้น้ำตาเทียมชนิดปราศจากสารกันเสียหยอดเพื่อเพิ่มความชุ่มชื้น", "ประคบเย็นบริเวณเปลือกตาที่ปิดสนิทเพื่อบรรเทาอาการคันหรือบวม"],
-                            donot: "ห้ามขยี้ตาและห้ามใช้ยาหยอดตาที่มีส่วนผสมของสเตียรอยด์โดยไม่ได้รับคำสั่งจากแพทย์",
-                            doctor: "ตาแดงจัด มีขี้ตาสีเขียวหรือเหลืองจำนวนมาก ปวดเบ้าตารุนแรง หรือมองเห็นภาพเบลอ"
-                        }
-                    },
-                    ears: {
-                        code: "ANAT-HEAD-03",
-                        name: "หู",
-                        desc: "ทำหน้าที่รับคลื่นเสียงและรักษาสมดุลการทรงตัว ประกอบด้วยช่องหูชั้นนอก เยื่อแก้วหู และหูชั้นใน",
-                        common: ["แมลงเข้าหู", "น้ำเข้าหูหูอื้อ", "ช่องหูชั้นนอกอักเสบ", "ขี้หูอุดตัน"],
-                        quickTags: ["แมลงเข้าหู", "น้ำเข้าหู หูอื้อ", "ปวดหูข้างเดียว", "มีเสียงวิ้งในหู"],
-                        rules: [
-                            {
-                                keywords: ["แมลง", "มด", "ยุง"],
-                                directCompress: "ไม่ต้องประคบ ให้เอียงศีรษะเอาหูข้างที่แมลงเข้าขึ้นด้านบน แล้วหยอดเบบี้ออยล์หรือน้ำมันมะกอกให้เต็มช่องหู 5–10 นาทีเพื่อให้แมลงตายและลอยออกมา",
-                                directMeds: "ใช้เบบี้ออยล์ น้ำมันมะกอก หรือน้ำอุ่นสะอาดหยอดช่องหู ห้ามใช้ยาหยอดหูที่มีฤทธิ์กัดกร่อนหรือแอลกอฮอล์",
-                                directDanger: "ห้ามใช้ไม้ปั่นหูหรือแหนบล้วงเขี่ยเด็ดขาดเพราะจะดันแมลงทะลุเยื่อแก้วหู หากหยอดน้ำมันแล้วไม่ออกให้ไปพบแพทย์",
-                                causes: "แมลงขนาดเล็กเข้าไปติดในช่องหูชั้นนอก",
-                                steps: ["เอียงศีรษะให้หูข้างที่มีแมลงอยู่ด้านบน แล้วหยอดเบบี้ออยล์ น้ำมันมะกอก หรือน้ำสะอาดอุ่นเล็กน้อยลงไปให้เต็มช่องหู", "รอประมาณ 5–10 นาที แล้วเอียงศีรษะคว่ำลงบนผ้าสะอาดเพื่อให้แมลงไหลออกมาพร้อมน้ำมัน", "หากไม่ออกมาให้ไปพบแพทย์เพื่อใช้เครื่องมือคีบออก"],
-                                donot: "ห้ามใช้ไม้ปั่นหู แหนบ หรือนิ้วล้วงเข้าไปเขี่ยเด็ดขาด เพราะจะดันแมลงชนเยื่อแก้วหูทะลุได้",
-                                doctor: "แมลงไม่ออกมากับน้ำมัน ปวดหูรุนแรง หรือมีเลือดไหลออกจากช่องหู"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ประคบอุ่นบริเวณใบหูด้านนอกด้วยผ้าชุบน้ำอุ่นบิดหมาด เพื่อช่วยบรรเทาอาการปวดหน่วงในช่องหู",
-                            directMeds: "หากปวดหูสามารถรับประทานยาแก้ปวดพาราเซตามอลได้เบื้องต้น และซับน้ำเฉพาะใบหูด้านนอก",
-                            directDanger: "ปวดหูรุนแรง มีไข้สูง มีหนองหรือเลือดไหลออกจากช่องหู ควรพบแพทย์เฉพาะทางหู คอ จมูก",
-                            causes: "น้ำขังในช่องหูชั้นนอก หรือการอักเสบของช่องหู",
-                            steps: ["เอียงศีรษะให้หูข้างที่อื้อลงต่ำ แล้วดึงใบหูไปด้านหลังและขึ้นบนเบาๆ", "ใช้ผ้าสะอาดซับน้ำเฉพาะบริเวณใบหูด้านนอก", "ประคบอุ่นบริเวณใบหูด้านนอกเพื่อบรรเทาอาการปวด"],
-                            donot: "ห้ามใช้ไม้พันสำลีแหย่เข้าไปซับน้ำลึกในช่องหู",
-                            doctor: "ปวดหูรุนแรง มีไข้สูง มีหนองหรือเลือดไหลออกจากหู หรือสูญเสียการได้ยินเฉียบพลัน"
-                        }
-                    },
-                    nose: {
-                        code: "ANAT-HEAD-04",
-                        name: "จมูก",
-                        desc: "ช่องทางหลักของระบบทางเดินหายใจส่วนบน มีเยื่อบุโพรงจมูกและเส้นเลือดฝอยจำนวนมาก",
-                        common: ["เลือดกำเดาไหล", "เยื่อบุจมูกอักเสบภูมิแพ้", "คัดจมูกน้ำมูกไหล"],
-                        quickTags: ["เลือดกำเดาไหล", "คัดจมูก หายใจไม่ออก", "น้ำมูกไหล จามบ่อย"],
-                        rules: [
-                            {
-                                keywords: ["เลือดกำเดา", "เลือดออก", "กำเดา", "เงยหน้า"],
-                                directCompress: "ประคบเย็นบริเวณสันจมูกหรือหน้าผากด้วยผ้าห่อน้ำแข็ง ควบคู่กับการก้มหน้าลงเล็กน้อยและบีบปีกจมูกแน่นๆ นาน 10 นาที (ห้ามเงยหน้าเด็ดขาด!)",
-                                directMeds: "ไม่ต้องใช้ยาพ่นหรือยัดทิชชู ให้ใช้นิ้วบีบปีกจมูกส่วนอ่อนทั้งสองข้างเข้าหากันต่อเนื่อง 10 นาทีเต็ม",
-                                directDanger: "ห้ามเงยหน้าเพราะจะสำลักเลือดลงหลอดลม หากบีบจมูกครบ 20 นาทีแล้วเลือดยังไม่หยุดไหลให้รีบไปโรงพยาบาลทันที",
-                                causes: "เส้นเลือดฝอยบริเวณผนังกั้นโพรงจมูกด้านหน้าแตก (ห้ามเงยหน้าเด็ดขาดเพราะเลือดจะไหลลงคอและสำลักได้)",
-                                steps: ["นั่งตัวตรงและก้มศีรษะไปข้างหน้าเล็กน้อย (ห้ามเงยหน้าเด็ดขาด)", "ใช้นิ้วหัวแม่มือและนิ้วชี้บีบปีกจมูกส่วนอ่อนทั้งสองข้างเข้าหากันให้แน่น หายใจทางปากแทน", "บีบจมูกค้างไว้ต่อเนื่องนาน 10 นาทีเต็ม พร้อมประคบเย็นบริเวณสันจมูก"],
-                                donot: "ห้ามเงยหน้าขึ้นเด็ดขาดเพราะจะทำให้สำลักเลือดลงหลอดลม และห้ามยัดทิชชูเข้าไปในรูจมูก",
-                                doctor: "เลือดกำเดาไหลไม่หยุดหลังบีบจมูกครบ 20 นาที หรือเกิดหลังอุบัติเหตุกระแทกที่ใบหน้า"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "สูดดมไอน้ำอุ่นหรือใช้ผ้าอุ่นประคบบริเวณสันจมูกและโหนกแก้มเพื่อช่วยให้โพรงจมูกโล่งขึ้น",
-                            directMeds: "ใช้น้ำเกลือปราศจากเชื้อ (0.9% Normal Saline) ล้างจมูก และสามารถรับประทานยาแก้แพ้ (Antihistamine) ตามคำแนะนำเภสัชกร",
-                            directDanger: "น้ำมูกเขียวข้นร่วมกับปวดโหนกแก้มรุนแรง มีไข้สูง หรือหายใจลำบาก ควรพบแพทย์",
-                            causes: "โรคหวัด ภูมิแพ้อากาศ หรือการระคายเคืองจากฝุ่นละออง PM2.5",
-                            steps: ["ล้างจมูกด้วยน้ำเกลือปราศจากเชื้อ (0.9% Normal Saline)", "สูดดมไอน้ำอุ่นหรือดื่มน้ำอุ่นมากๆ", "หลีกเลี่ยงฝุ่นควันและพักผ่อนให้เพียงพอ"],
-                            donot: "ห้ามสั่งน้ำมูกแรงๆ พร้อมกันทั้งสองข้าง",
-                            doctor: "น้ำมูกเขียวข้นร่วมกับปวดโหนกแก้มรุนแรง มีไข้สูง หรือหายใจลำบาก"
-                        }
-                    },
-                    mouth: {
-                        code: "ANAT-HEAD-05",
-                        name: "ช่องปากและลำคอ",
-                        desc: "จุดเริ่มต้นของระบบทางเดินอาหารและทางเดินหายใจ ประกอบด้วยฟัน เหงือก ลิ้น และต่อมทอนซิล",
-                        common: ["คออักเสบ/เจ็บคอ", "แผลร้อนใน", "ปวดฟันเหงือกบวม", "ก้างปลาติดคอ"],
-                        quickTags: ["เจ็บคอ กลืนน้ำลายเจ็บ", "แผลร้อนในในปาก", "ปวดฟัน เหงือกบวม", "ก้างปลาติดคอ"],
-                        rules: [
-                            {
-                                keywords: ["ก้าง", "ติดคอ", "กระดูก", "ข้าวเหนียว"],
-                                directCompress: "ไม่ต้องประคบ ให้หยุดกลืนอาหารทันที ลองไอเบาๆ หรือกลั้วคอด้วยน้ำสะอาด (ห้ามปั้นข้าวเหนียวหรือกล้วยกลืนลงไปเด็ดขาด!)",
-                                directMeds: "งดรับประทานยาและอาหารทุกชนิด หากกลั้วคอด้วยน้ำสะอาดแล้วก้างไม่หลุดให้ไปพบแพทย์เพื่อส่องกล้องคีบออก",
-                                directDanger: "การกลืนข้าวเหนียวหรือขนมปังจะดันก้างทิ่มทะลุหลอดอาหารและติดเชื้อรุนแรงได้ หากเจ็บแปลบตลอดเวลาหรือหายใจลำบากให้รีบพบแพทย์",
-                                causes: "ก้างปลาหรือเศษอาหารแข็งทิ่มติดบริเวณเยื่อบุลำคอ",
-                                steps: ["หยุดรับประทานอาหารและเครื่องดื่มทันที", "ลองไอเบาๆ หรือกลั้วคอด้วยน้ำสะอาดแรงๆ เพื่อให้ก้างหลุดออก", "หากไม่หลุดให้รีบไปพบแพทย์เพื่อใช้เครื่องมือส่องตรวจและคีบออก"],
-                                donot: "ห้ามปั้นข้าวเหนียวหรือกล้วยกลืนลงไปเด็ดขาด เพราะจะดันก้างทิ่มลึกลงหลอดอาหาร",
-                                doctor: "เจ็บแปลบในลำคอตลอดเวลา กลืนน้ำลายไม่ได้ หรือหายใจลำบาก"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "หากปวดฟันหรือเหงือกบวมให้ประคบเย็นบริเวณแก้มด้านนอกครั้งละ 15 นาที เพื่อลดอาการบวมและปวด",
-                            directMeds: "กลั้วคอด้วยน้ำเกลืออุ่นวันละ 3–4 ครั้ง และรับประทานยาพาราเซตามอลบรรเทาปวด (ห้ามนำยาแอสไพรินไปอุดฟันโดยตรง)",
-                            directDanger: "เจ็บคอรุนแรงร่วมกับมีไข้สูง มีจุดหนองที่ต่อมทอนซิล หรืออ้าปากไม่ได้ ควรพบแพทย์",
-                            causes: "คออักเสบจากการติดเชื้อไวรัส แผลร้อนใน หรือเหงือกอักเสบ",
-                            steps: ["กลั้วปากและลำคอด้วยน้ำเกลืออุ่นวันละ 3–4 ครั้ง", "ดื่มน้ำสะอาดอุณหภูมิห้องให้เพียงพอ", "หากปวดฟันให้ประคบเย็นบริเวณแก้มด้านนอกครั้งละ 15 นาที"],
-                            donot: "ห้ามนำยาแอสไพรินไปอุดบริเวณฟันที่ปวดโดยตรง",
-                            doctor: "เจ็บคอรุนแรงร่วมกับมีไข้สูง มีจุดหนองที่ต่อมทอนซิล หรืออ้าปากไม่ได้"
-                        }
-                    }
-                }
+                male: ["ปวดไมเกรนเบื้องต้น", "ปากเบี้ยว แขนอ่อนแรง (สโตรก)", "ไข้สูง / ไข้เลือดออก", "อาการชัก / ลมชัก", "เป็นลมแดด (Heatstroke)", "เลือดกำเดาไหล", "ตากุ้งยิง / ตาแดง"],
+                female: ["ปวดไมเกรนเบื้องต้น", "ปากเบี้ยว แขนอ่อนแรง (สโตรก)", "ไข้สูง / ไข้เลือดออก", "อาการชัก / ลมชัก", "เป็นลมแดด (Heatstroke)", "เลือดกำเดาไหล", "ฟันหลุด / สารเคมีเข้าตา"]
             },
             upper_torso: {
-                name: "ลำตัวส่วนบน",
-                subOrgans: {
-                    chest_heart: {
-                        code: "ANAT-THOR-01",
-                        name: "หน้าอกและหัวใจ",
-                        desc: "ครอบคลุมกระดูกซี่โครง กล้ามเนื้อผนังทรวงอก และหัวใจ (อาการแสดงของโรคหัวใจในเพศชายและเพศหญิงอาจแตกต่างกัน)",
-                        common: ["เจ็บแน่นหน้าอก", "ใจสั่นหัวใจเต้นเร็ว", "กล้ามเนื้อหน้าอกอักเสบ", "กรดไหลย้อน"],
-                        quickTags: ["เจ็บแน่นกลางอกเหมือนมีของหนักทับ", "ใจสั่น เต้นผิดจังหวะ", "จุกแน่นลิ้นปี่คล้ายกรดไหลย้อน", "เจ็บแปลบเวลาขยับตัว"],
-                        rules: [
-                            {
-                                keywords: ["แน่น", "ทับ", "ร้าว", "ใจสั่น", "เหงื่อแตก", "หัวใจ"],
-                                directCompress: "ไม่ต้องประคบใดๆ ให้ผู้ป่วยหยุดออกแรงทันที นั่งพิงพนักในท่ากึ่งนั่งกึ่งนอนที่หายใจสะดวกที่สุด และคลายเสื้อผ้าให้หลวม",
-                                directMeds: "หากผู้ป่วยมีโรคหัวใจและมียาอมใต้ลิ้นประจำตัวให้ใช้ตามแพทย์สั่ง ห้ามหายาอื่นกินเอง และรีบโทรแจ้งสายด่วนฉุกเฉิน 1669 ทันที",
-                                directDanger: "ภาวะวิกฤตฉุกเฉิน! อาการเจ็บแน่นหน้าอกหรือจุกแน่นลิ้นปี่ร่วมกับเหนื่อยหอบ เหงื่อแตกตัวเย็น ต้องโทร 1669 และส่งโรงพยาบาลทันที",
-                                causes: "สงสัยภาวะกล้ามเนื้อหัวใจขาดเลือดเฉียบพลัน (เพศชายมักเจ็บแน่นร้าวไปแขนซ้าย ส่วนเพศหญิงมักจุกแน่นลิ้นปี่ เหนื่อยหอบเฉียบพลัน หรือปวดร้าวไปหลัง/กราม)",
-                                steps: ["หยุดออกแรงทันที ให้นั่งพิงพนักในท่ากึ่งนั่งกึ่งนอนที่หายใจสะดวกที่สุด", "คลายกระดุมเสื้อหรือเข็มขัดให้หลวม และอยู่ในที่อากาศถ่ายเท", "โทรแจ้งสายด่วนการแพทย์ฉุกเฉิน 1669 ทันที"],
-                                donot: "ห้ามผู้ป่วยขับรถยนต์ไปโรงพยาบาลเองเด็ดขาด และห้ามเดินขึ้นลงบันได",
-                                doctor: "อาการเจ็บแน่นหน้าอกหรือจุกแน่นลิ้นปี่ร่วมกับเหนื่อยหอบ เหงื่อแตกตัวเย็น เป็นภาวะฉุกเฉินวิกฤต"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "หากเกิดจากกล้ามเนื้อหน้าอกตึงหรืออักเสบจากการยกของหนัก สามารถประคบอุ่นเบาๆ บริเวณที่ตึงได้",
-                            directMeds: "หากมีอาการแสบร้อนกลางอกหลังมื้ออาหาร สามารถรับประทานยาลดกรดชนิดน้ำหรือเม็ดเคี้ยวตามคำแนะนำเภสัชกร",
-                            directDanger: "เจ็บแน่นหน้าอกไม่ทุเลาภายใน 5–10 นาที หายใจไม่อิ่ม หรือหน้ามืด ถือเป็นสัญญาณอันตรายต้องรีบพบแพทย์",
-                            causes: "กล้ามเนื้อผนังหน้าอกอักเสบ กระดูกอ่อนซี่โครงอักเสบ หรือภาวะกรดไหลย้อน",
-                            steps: ["นั่งพักนิ่งๆ หลีกเลี่ยงการยกของหนักหรือบิดลำตัวแรงๆ", "หากมีอาการแสบร้อนกลางอกหลังมื้ออาหาร ให้นั่งตัวตรงอย่างน้อย 2–3 ชั่วโมง"],
-                            donot: "ห้ามนอนราบทันทีหลังรับประทานอาหารอิ่ม",
-                            doctor: "เจ็บแน่นหน้าอกไม่ทุเลาภายใน 5–10 นาที หายใจไม่อิ่ม หรือหน้ามืด"
-                        }
-                    },
-                    lungs: {
-                        code: "ANAT-THOR-02",
-                        name: "ปอดและทางเดินหายใจ",
-                        desc: "ระบบแลกเปลี่ยนก๊าซออกซิเจนและคาร์บอนไดออกไซด์ ประกอบด้วยหลอดลมใหญ่และถุงลมปอด",
-                        common: ["ไอแห้ง/ไอมีเสมหะ", "หายใจเหนื่อยหอบ", "หายใจมีเสียงหวีด", "สำลักอาหาร"],
-                        quickTags: ["หายใจเหนื่อยหอบ", "ไอมีเสมหะมาก", "หายใจมีเสียงหวีด", "สำลักอาหารติดหลอดลม"],
-                        rules: [
-                            {
-                                keywords: ["สำลัก", "ติดคอ", "หายใจไม่ออก"],
-                                directCompress: "ไม่ต้องประคบ หากผู้ป่วยพูดไม่มีเสียงและหายใจไม่ออก ให้ทำท่า Heimlich Maneuver (ยืนซ้อนหลัง กำมือวางเหนือสะดือใต้ลิ้นปี่ แล้วกระทุ้งเข้าและขึ้นบนเร็วๆ)",
-                                directMeds: "ห้ามให้ดื่มน้ำหรือกินยาขณะสำลักเด็ดขาด และโทรแจ้งสายด่วนฉุกเฉิน 1669 ทันที",
-                                directDanger: "ภาวะอุดกั้นทางเดินหายใจวิกฤต หากช่วยเหลือเบื้องต้นแล้วไม่ออกหรือผู้ป่วยหมดสติ ให้เริ่มทำ CPR และโทร 1669 ทันที",
-                                causes: "สิ่งแปลกปลอมอุดกั้นทางเดินหายใจส่วนบน (ภาวะฉุกเฉินวิกฤต)",
-                                steps: ["หากยังไอมีเสียงได้ ให้กระตุ้นให้ไอแรงๆ ต่อเนื่อง", "หากพูดไม่มีเสียง หายใจไม่ออก ให้ยืนซ้อนด้านหลัง โอบรอบเอว กำมือวางเหนือสะดือใต้ลิ้นปี่ แล้วออกแรงกระทุ้งเข้าและขึ้นบนเร็วๆ (Heimlich Maneuver)", "รีบโทรแจ้งสายด่วนฉุกเฉิน 1669 ทันที"],
-                                donot: "ห้ามตบหลังผู้ป่วยขณะที่ผู้ป่วยยังยืนหรือนั่งตัวตรงอยู่",
-                                doctor: "ภาวะสำลักอุดกั้นทางเดินหายใจต้องได้รับการช่วยเหลือฉุกเฉินทันที"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "นั่งตัวตรงโน้มตัวไปข้างหน้าเล็กน้อยเพื่อให้ปอดขยายตัวเต็มที่ และสูดไอน้ำอุ่นเพื่อช่วยให้ทางเดินหายใจชุ่มชื้น",
-                            directMeds: "จิบน้ำอุ่นบ่อยๆ เพื่อละลายเสมหะ หลีกเลี่ยงการซื้อยาแก้ไอชนิดกดการไอมากินเองเมื่อมีเสมหะข้นมาก",
-                            directDanger: "หายใจหอบเหนื่อยมาก ริมฝีปากเขียวคล้ำ ไข้สูงหนาวสั่น หรือไอปนเลือด ต้องรีบไปโรงพยาบาลทันที",
-                            causes: "หลอดลมอักเสบเฉียบพลัน การติดเชื้อทางเดินหายใจ หรือภูมิแพ้",
-                            steps: ["นั่งตัวตรงและโน้มตัวไปข้างหน้าเล็กน้อยเพื่อให้ปอดขยายตัวเต็มที่", "จิบน้ำอุ่นบ่อยๆ เพื่อช่วยละลายเสมหะ", "หลีกเลี่ยงควันบุหรี่และฝุ่น PM2.5"],
-                            donot: "ห้ามซื้อยาแก้ไอชนิดกดอาการไอรับประทานเองเมื่อมีเสมหะข้นเหนียวมาก",
-                            doctor: "หายใจหอบเหนื่อยมาก ริมฝีปากเขียวคล้ำ ไข้สูงหนาวสั่น หรือไอปนเลือด"
-                        }
-                    },
-                    upper_back: {
-                        code: "ANAT-THOR-03",
-                        name: "หลังส่วนบนและไหล่",
-                        desc: "ประกอบด้วยกระดูกสันหลังส่วนอก กระดูกสะบัก ข้อหัวไหล่ และกลุ่มกล้ามเนื้อพยุงแผ่นหลัง",
-                        common: ["ออฟฟิศซินโดรม", "ปวดตึงสะบัก", "ข้อไหล่ติด"],
-                        quickTags: ["ปวดตึงบ่าและสะบัก", "ปวดข้อไหล่ ยกแขนลำบาก", "กล้ามเนื้อหลังพลิก"],
-                        rules: [],
-                        defaultAdvice: {
-                            directCompress: "ประคบอุ่นบริเวณบ่าและสะบักที่ปวดตึงเรื้อรัง ครั้งละ 15–20 นาที (แต่หากเพิ่งเกิดอุบัติเหตุหรือกล้ามเนื้อฉีกเฉียบพลันให้ประคบเย็นใน 48 ชม. แรก)",
-                            directMeds: "สามารถใช้ยาทาบรรเทาปวดกล้ามเนื้อเฉพาะที่ หรือรับประทานยาพาราเซตามอลตามคำแนะนำเภสัชกร",
-                            directDanger: "ปวดร้าวลงแขนร่วมกับอาการชาหรืออ่อนแรง หรือปวดหลังอุบัติเหตุรุนแรง ควรพบแพทย์",
-                            causes: "กล้ามเนื้อบ่าและสะบักหดเกร็งสะสมจากการนั่งทำงานท่าเดิมนานๆ (ออฟฟิศซินโดรม)",
-                            steps: ["พักการใช้งานกล้ามเนื้อส่วนที่ปวด หลีกเลี่ยงการยกของหนัก", "ประคบอุ่นบริเวณบ่าและสะบักนาน 15–20 นาที", "บริหารยืดเหยียดกล้ามเนื้อคอ บ่า และหัวไหล่อย่างช้าๆ"],
-                            donot: "ห้ามบิดหรือดัดกระดูกคอและหลังอย่างรุนแรง",
-                            doctor: "ปวดร้าวลงแขนร่วมกับอาการชาหรืออ่อนแรง หรือปวดหลังอุบัติเหตุ"
-                        }
-                    }
-                }
+                name: "ลำตัวส่วนบนและหน้าอก",
+                male: ["เจ็บแน่นหน้าอก (หัวใจ)", "สำลักอาหาร", "จมน้ำ", "แพ้รุนแรงเฉียบพลัน", "หอบหืดกำเริบ", "แสบร้อนกลางอก (กรดไหลย้อน)", "น้ำตาลในเลือดต่ำ"],
+                female: ["เจ็บแน่นหน้าอก (หัวใจ)", "เต้านมอักเสบ / ก้อนที่เต้านม", "สำลักอาหาร", "แพ้รุนแรงเฉียบพลัน", "หอบหืดกำเริบ", "แสบร้อนกลางอก (กรดไหลย้อน)", "น้ำตาลในเลือดต่ำ"]
             },
             abdomen: {
                 name: "ช่องท้องและอุ้งเชิงกราน",
-                subOrgans: {
-                    stomach: {
-                        code: "ANAT-ABD-01",
-                        name: "กระเพาะอาหารและลำไส้",
-                        desc: "อวัยวะหลักในระบบย่อยและดูดซึมสารอาหาร ครอบคลุมตั้งแต่ลิ้นปี่ รอบสะดือ ไปจนถึงท้องน้อย",
-                        common: ["กระเพาะอาหารอักเสบ", "ท้องเสียเฉียบพลัน", "อาหารเป็นพิษ", "สงสัยไส้ติ่งอักเสบ"],
-                        quickTags: ["ปวดแสบท้องบริเวณลิ้นปี่", "ท้องเสีย ถ่ายเหลวหลายครั้ง", "คลื่นไส้ อาเจียน", "ปวดท้องน้อยด้านขวา"],
-                        rules: [
-                            {
-                                keywords: ["ด้านขวา", "ท้องน้อยขวา", "กดเจ็บ", "ไส้ติ่ง"],
-                                directCompress: "ห้ามประคบร้อนและห้ามนวดกดบริเวณท้องน้อยด้านขวาเด็ดขาด ให้ผู้ป่วยนอนพักนิ่งๆ ในท่าที่สบายที่สุด",
-                                directMeds: "ห้ามกินยาแก้ปวด ยาลดไข้ หรือยาถ่ายเด็ดขาด และให้งดน้ำงดอาหารทันทีเพื่อเตรียมพร้อมหากต้องผ่าตัดไส้ติ่งฉุกเฉิน",
-                                directDanger: "อันตรายสูง! ปวดท้องน้อยด้านขวาร่วมกับไข้ต่ำๆ คลื่นไส้ เบื่ออาหาร สงสัยไส้ติ่งอักเสบเฉียบพลัน ต้องรีบไปโรงพยาบาลทันที",
-                                causes: "อาจเป็นสัญญาณของภาวะไส้ติ่งอักเสบเฉียบพลัน",
-                                steps: ["งดน้ำและงดอาหารทุกชนิดทันที เพื่อเตรียมพร้อมหากต้องผ่าตัดฉุกเฉิน", "ให้ผู้ป่วยนอนพักนิ่งๆ ในท่าที่สบายที่สุด", "รีบเดินทางไปพบแพทย์ที่โรงพยาบาลโดยเร็วที่สุด"],
-                                donot: "ห้ามรับประทานยาแก้ปวด ยาลดไข้ หรือยาถ่ายเด็ดขาด เพราะจะบดบังอาการทำให้วินิจฉัยล่าช้าจนไส้ติ่งแตกได้",
-                                doctor: "ปวดท้องน้อยด้านขวาร่วมกับมีไข้ต่ำๆ คลื่นไส้ เบื่ออาหาร ต้องพบแพทย์ทันที"
-                            },
-                            {
-                                keywords: ["ท้องเสีย", "ถ่ายเหลว", "อาหารเป็นพิษ"],
-                                directCompress: "สามารถประคบอุ่นเบาๆ บริเวณหน้าท้องเพื่อช่วยลดอาการปวดบีบเกร็งของลำไส้",
-                                directMeds: "จิบผงเกลือแร่สำหรับผู้ท้องเสีย (ORS) ละลายน้ำต้มสุก บ่อยๆ ครั้งละน้อยๆ (ห้ามกินยาหยุดถ่ายทันทีหากสงสัยว่าติดเชื้อ)",
-                                directDanger: "ถ่ายเป็นมูกเลือด มีไข้สูง ปากแห้งตาโหล ปัสสาวะออกน้อยมาก หรืออาเจียนจนดื่มน้ำไม่ได้ ต้องรีบพบแพทย์",
-                                causes: "การติดเชื้อในระบบทางเดินอาหารหรือภาวะอาหารเป็นพิษ",
-                                steps: ["จิบผงเกลือแร่สำหรับผู้ท้องเสีย (ORS) ละลายน้ำต้มสุก บ่อยๆ ครั้งละน้อยๆ", "รับประทานอาหารอ่อน ย่อยง่าย เช่น ข้าวต้ม โจ๊ก งดอาหารรสจัดและนม"],
-                                donot: "ห้ามรับประทานยาหยุดถ่ายทันทีหากสงสัยว่าติดเชื้อ และห้ามดื่มเกลือแร่นักกีฬาแทน ORS",
-                                doctor: "ถ่ายเป็นมูกเลือด มีไข้สูง ปากแห้งตาโหล ปัสสาวะออกน้อยมาก"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ประคบอุ่นบริเวณหน้าท้องด้วยกระเป๋าน้ำร้อนห่อผ้า เพื่อช่วยให้กล้ามเนื้อทางเดินอาหารคลายตัว",
-                            directMeds: "สามารถรับประทานยาลดกรดหรือยาขับลมตามคำแนะนำเภสัชกร (ห้ามกินยาแก้ปวดกลุ่ม NSAIDs เพราะจะกัดกระเพาะ)",
-                            directDanger: "ปวดท้องรุนแรงจนตัวงอ หน้าท้องแข็งเกร็ง อาเจียนเป็นเลือด หรือถ่ายอุจจาระสีดำ ต้องรีบไปโรงพยาบาลทันที",
-                            causes: "โรคกระเพาะอาหารอักเสบ อาหารไม่ย่อย หรือมีแก๊สในทางเดินอาหาร",
-                            steps: ["รับประทานอาหารอ่อนย่อยง่ายในปริมาณน้อยแต่แบ่งเป็นหลายมื้อ", "หลีกเลี่ยงอาหารรสเผ็ดจัด ชา กาแฟ และน้ำอัดลม", "ประคบอุ่นบริเวณหน้าท้องเบาๆ"],
-                            donot: "ห้ามรับประทานยาแก้ปวดกลุ่ม NSAIDs ขณะปวดท้อง",
-                            doctor: "ปวดท้องรุนแรงจนตัวงอ หน้าท้องแข็งเกร็ง อาเจียนเป็นเลือด หรือถ่ายดำ"
-                        }
-                    },
-                    pelvic_gender: {
-                        code: "ANAT-ABD-02",
-                        name: "ระบบสืบพันธุ์และทางเดินปัสสาวะ (เฉพาะเพศ)",
-                        desc: "ปรับเนื้อหาอัตโนมัติตามเพศที่เลือก: ครอบคลุมระบบนรีเวช/อุ้งเชิงกรานสำหรับเพศหญิง และระบบทางเดินปัสสาวะ/อวัยวะสืบพันธุ์สำหรับเพศชาย",
-                        common: ["ปวดประจำเดือน/ปวดท้องน้อย", "กระเพาะปัสสาวะอักเสบ", "ปวดหน่วงขาหนีบ/อัณฑะ"],
-                        quickTags: ["ปวดเกร็งท้องน้อยช่วงมีประจำเดือน", "ปัสสาวะแสบขัด กะปริบกะปรอย", "ปวดหน่วงอัณฑะ/ขาหนีบเฉียบพลัน", "เลือดออกผิดปกติทางช่องคลอด"],
-                        rules: [
-                            {
-                                keywords: ["ประจำเดือน", "ช่องคลอด", "ตั้งครรภ์"],
-                                directCompress: "ประคบอุ่นบริเวณท้องน้อยด้วยกระเป๋าน้ำร้อนห่อผ้า ครั้งละ 15–20 นาที เพื่อช่วยให้กล้ามเนื้อมดลูกคลายตัว",
-                                directMeds: "หากเป็นการปวดประจำเดือนปกติ สามารถรับประทานยาพาราเซตามอล หรือยาต้านการอักเสบ (เช่น พอนสแตน/ไอบูโพรเฟน หลังอาหารทันที) ตามคำแนะนำเภสัชกร",
-                                directDanger: "หากประจำเดือนขาดและปวดท้องน้อยรุนแรงข้างเดียว หน้ามืดคล้ายจะเป็นลม (เสี่ยงตั้งครรภ์นอกมดลูก) ต้องรีบไปโรงพยาบาลทันที",
-                                causes: "การบีบตัวของมดลูกช่วงมีประจำเดือน หรือภาวะทางนรีเวชในอุ้งเชิงกราน",
-                                steps: ["ประคบอุ่นบริเวณท้องน้อยด้วยกระเป๋าน้ำร้อนเพื่อช่วยให้กล้ามเนื้อมดลูกคลายตัว", "นอนพักผ่อนให้เพียงพอ และจิบน้ำอุ่น", "รับประทานยาแก้ปวดตามคำแนะนำเภสัชกร"],
-                                donot: "ห้ามละเลยอาการปวดท้องน้อยรุนแรงข้างเดียวในผู้ที่ประจำเดือนขาดหรือสงสัยว่าตั้งครรภ์",
-                                doctor: "ปวดท้องน้อยรุนแรงเฉียบพลัน หน้ามืดคล้ายจะเป็นลม มีเลือดออกทางช่องคลอดมากผิดปกติ หรือมีไข้สูงตกขาวมีกลิ่นเหม็น"
-                            },
-                            {
-                                keywords: ["อัณฑะ", "ขาหนีบ", "ถุงอัณฑะ"],
-                                directCompress: "ห้ามประคบร้อนและห้ามบีบนวดเด็ดขาด ให้นอนหงายและใช้ผ้าขนหนูม้วนรองใต้ถุงอัณฑะเพื่อลดแรงดึงรั้ง",
-                                directMeds: "งดน้ำและงดอาหารทันที เผื่อกรณีต้องเข้ารับการผ่าตัดเร่งด่วน",
-                                directDanger: "ภาวะฉุกเฉินในเพศชาย! ปวดอัณฑะรุนแรงเฉียบพลัน บวมแดง ต้องรีบไปโรงพยาบาลภายใน 4–6 ชั่วโมงแรกเพื่อป้องกันเนื้อเยื่อขาดเลือด",
-                                causes: "อาจเป็นภาวะอัณฑะบิดขั้ว (Testicular Torsion) หรือไส้เลื่อนติดคา (ภาวะฉุกเฉินในเพศชาย)",
-                                steps: ["งดน้ำและงดอาหารทันที เผื่อกรณีต้องเข้ารับการผ่าตัดเร่งด่วน", "ให้นอนหงายพักนิ่งๆ และใช้ผ้าขนหนูม้วนรองใต้ถุงอัณฑะเพื่อลดแรงดึงรั้ง", "รีบเดินทางไปโรงพยาบาลภายใน 4–6 ชั่วโมงแรกเพื่อป้องกันเนื้อเยื่อขาดเลือด"],
-                                donot: "ห้ามบีบนวด ดันก้อนกลับเองแรงๆ หรือประคบร้อนบริเวณอัณฑะเด็ดขาด",
-                                doctor: "ปวดอัณฑะรุนแรงเฉียบพลัน บวมแดง หรือมีก้อนนูนที่ขาหนีบกดไม่กลับและปวดมาก ต้องพบแพทย์ฉุกเฉินทันที"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ประคบอุ่นบริเวณหัวหน่าวหรือท้องน้อยเบาๆ เพื่อลดอาการปวดเกร็งกระเพาะปัสสาวะ",
-                            directMeds: "ดื่มน้ำสะอาดให้มากขึ้น (วันละ 2–2.5 ลิตร) เพื่อช่วยขับเชื้อแบคทีเรีย หลีกเลี่ยงการซื้อยาปฏิชีวนะกินเองโดยไม่ปรึกษาแพทย์/เภสัชกร",
-                            directDanger: "ปวดบั้นเอวรุนแรงร่วมกับมีไข้สูงหนาวสั่น คลื่นไส้อาเจียน หรือปัสสาวะเป็นเลือดสด (เสี่ยงกรวยไตอักเสบ) ต้องพบแพทย์ทันที",
-                            causes: "การติดเชื้อในทางเดินปัสสาวะส่วนล่าง (กระเพาะปัสสาวะอักเสบ) หรือการกลั้นปัสสาวะ",
-                            steps: ["ดื่มน้ำสะอาดให้มากขึ้น (วันละ 2–2.5 ลิตร) เพื่อช่วยขับเชื้อแบคทีเรีย", "เข้าห้องน้ำทันทีเมื่อรู้สึกปวดปัสสาวะ ไม่กลั้นปัสสาวะเป็นเวลานาน", "รักษาสุขอนามัยบริเวณจุดซ่อนเร้นหลังการขับถ่าย"],
-                            donot: "ห้ามกลั้นปัสสาวะ และหลีกเลี่ยงเครื่องดื่มคาเฟอีนหรือแอลกอฮอล์",
-                            doctor: "ปวดบั้นเอวรุนแรงร่วมกับมีไข้สูงหนาวสั่น คลื่นไส้อาเจียน หรือปัสสาวะเป็นเลือดสด"
-                        }
-                    },
-                    lower_back: {
-                        code: "ANAT-ABD-03",
-                        name: "หลังส่วนล่างและเอว",
-                        desc: "ส่วนรับน้ำหนักหลักของลำตัว ประกอบด้วยกระดูกสันหลังส่วนเอว หมอนรองกระดูก และกล้ามเนื้อหลัง",
-                        common: ["กล้ามเนื้อหลังอักเสบเฉียบพลัน", "หมอนรองกระดูกทับเส้นประสาท", "ปวดเอวจากการยกของ"],
-                        quickTags: ["ปวดเอวเฉียบพลันหลังยกของ", "ปวดหลังร้าวลงสะโพกและขา", "ปวดตึงเอวเวลานั่งนาน"],
-                        rules: [],
-                        defaultAdvice: {
-                            directCompress: "หากปวดเฉียบพลันหลังยกของหนักภายใน 48 ชั่วโมงแรก ให้ประคบเย็นครั้งละ 15–20 นาที หลังจากนั้นจึงเปลี่ยนเป็นประคบอุ่น",
-                            directMeds: "รับประทานยาพาราเซตามอลบรรเทาปวด และนอนหงายโดยใช้หมอนหนุนใต้ข้อพับเข่าเพื่อลดแรงกดที่หลังส่วนล่าง",
-                            directDanger: "ปวดหลังร้าวลงขาร่วมกับอาการชา อ่อนแรงที่ปลายเท้า หรือกลั้นปัสสาวะ/อุจจาระไม่ได้ ต้องรีบพบแพทย์ทันที",
-                            causes: "กล้ามเนื้อหลังส่วนล่างเคล็ดหรือฉีกขาดบางส่วนจากการยกของหนักผิดท่า",
-                            steps: ["นอนหงายบนที่นอนที่แน่นโดยใช้หมอนหนุนใต้ข้อพับเข่า เพื่อลดแรงกดที่กระดูกสันหลังส่วนเอว", "หากปวดเฉียบพลันภายใน 48 ชั่วโมงแรก ให้ประคบเย็นครั้งละ 15–20 นาที หลังจากนั้นเปลี่ยนเป็นประคบอุ่น"],
-                            donot: "ห้ามนอนคว่ำและห้ามบิดเอวแรงๆ",
-                            doctor: "ปวดหลังร้าวลงขาร่วมกับอาการชา อ่อนแรงที่ปลายเท้า หรือควบคุมการขับถ่ายไม่ได้"
-                        }
-                    }
-                }
+                male: ["โรคกระเพาะอาหารอักเสบ", "อาหารเป็นพิษ / ท้องเสีย", "ปวดอัณฑะเฉียบพลัน", "หนังหุ้มปลายรัดองคชาต", "องคชาตแข็งตัวค้าง", "ไส้เลื่อนขาหนีบติดคา", "แผล/หนอง STIs"],
+                female: ["โรคกระเพาะอาหารอักเสบ", "ปวดประจำเดือน / ท้องนอกมดลูก", "ตกขาวผิดปกติ / คันช่องคลอด", "เลือดออกทางช่องคลอดผิดปกติ", "ถุงน้ำรังไข่บิดขั้ว / แตก", "ต่อมบาร์โธลินอักเสบ", "อาการเตือนคนท้อง"]
             },
             arms: {
                 name: "แขนและมือ",
-                subOrgans: {
-                    arm_elbow: {
-                        code: "ANAT-UPP-01",
-                        name: "แขนและข้อศอก",
-                        desc: "ประกอบด้วยกระดูกต้นแขน ปลายแขน ข้อศอก เส้นเอ็นยึดข้อ และเส้นประสาทส่วนปลาย",
-                        common: ["บาดแผลเลือดออก/ถลอก", "เอ็นข้อศอกอักเสบ", "แขนฟกช้ำกระแทก"],
-                        quickTags: ["ปวดข้อศอกเวลาบิดข้อมือ", "แขนฟกช้ำกระแทก", "มีแผลถลอกเลือดออก", "รู้สึกชาตามแขน"],
-                        rules: [
-                            {
-                                keywords: ["แผล", "เลือดออก", "มีดบาด", "ถลอก"],
-                                directCompress: "ใช้ผ้าสะอาดหรือผ้าก๊อซกดลงบนปากแผลโดยตรงให้แน่นต่อเนื่อง 5–10 นาที พร้อมยกแขนข้างที่มีแผลให้สูงกว่าระดับหัวใจ",
-                                directMeds: "เมื่อเลือดหยุดไหล ให้ล้างแผลด้วยน้ำเกลือปราศจากเชื้อ (Normal Saline) ใส่ยาฆ่าเชื้อโพวิโดนไอโอดีน (เบตาดีน) และปิดพลาสเตอร์สะอาด",
-                                directDanger: "แผลลึก ปากแผลอ้ากว้าง เลือดพุ่งเป็นจังหวะ หรือเลือดไม่หยุดไหลหลังกดครบ 15 นาที ต้องรีบไปโรงพยาบาลเพื่อเย็บแผล",
-                                causes: "การฉีกขาดของผิวหนังและหลอดเลือดฝอยหรือหลอดเลือดดำบริเวณแขน",
-                                steps: ["ใช้ผ้าสะอาดหรือผ้าก๊อซกดลงบนปากแผลโดยตรงให้แน่นต่อเนื่อง 5–10 นาทีเพื่อห้ามเลือด", "ยกแขนข้างที่มีบาดแผลให้สูงกว่าระดับหัวใจ", "เมื่อเลือดหยุดไหล ให้ล้างแผลด้วยน้ำสะอาดหรือน้ำเกลือ ใส่ยาฆ่าเชื้อโพวิโดนไอโอดีน และปิดพลาสเตอร์"],
-                                donot: "ห้ามโรยผงยาสมุนไพร ผงกาแฟ หรือแป้งลงบนบาดแผลสด และห้ามดึงผ้าก๊อซชิ้นแรกที่ชุ่มเลือดออกให้วางทับเพิ่ม",
-                                doctor: "แผลลึก ปากแผลอ้ากว้าง เลือดพุ่งเป็นจังหวะ หรือเลือดไม่หยุดไหลหลังกดครบ 15 นาที"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ประคบเย็นบริเวณข้อศอกหรือแขนที่ปวดบวมเฉียบพลัน ครั้งละ 15–20 นาที เพื่อลดการอักเสบของเส้นเอ็น",
-                            directMeds: "พักการใช้งานแขนข้างที่ปวด สามารถใช้เจลยาทาแก้ปวดลดการอักเสบเฉพาะที่ หรือรับประทานยาพาราเซตามอล",
-                            directDanger: "ข้อศอกบวมแดงร้อนผิดรูป ขยับเหยียดหรืองอแขนไม่ได้ หรือมีอาการชาและอ่อนแรง ควรพบแพทย์",
-                            causes: "เอ็นข้อศอกอักเสบจากการใช้งานซ้ำๆ หรือกล้ามเนื้อแขนล้า",
-                            steps: ["พักการใช้งานแขนข้างที่ปวด งดการยกของหนักหรือบิดข้อมือซ้ำๆ", "ประคบเย็นบริเวณข้อศอกที่ปวดบวมครั้งละ 15–20 นาที"],
-                            donot: "ห้ามฝืนออกกำลังกายที่ต้องใช้แรงดึงหรือบิดข้อศอกขณะปวดเฉียบพลัน",
-                            doctor: "ข้อศอกบวมแดงร้อนผิดรูป ขยับเหยียดหรืองอแขนไม่ได้ หรือมีอาการชาและอ่อนแรง"
-                        }
-                    },
-                    hand_wrist: {
-                        code: "ANAT-UPP-02",
-                        name: "ข้อมือและนิ้วมือ",
-                        desc: "อวัยวะส่วนปลายที่มีข้อต่อขนาดเล็ก เส้นเอ็น และปลายประสาทรับความรู้สึกหนาแน่น",
-                        common: ["แผลน้ำร้อนลวก/ไฟไหม้", "นิ้วล็อก", "ข้อมือซ้น"],
-                        quickTags: ["น้ำร้อนลวก/ไฟไหม้มือ", "นิ้วล็อก ปวดโคนนิ้ว", "ข้อมือซ้น พลิก", "ชานิ้วมือ"],
-                        rules: [
-                            {
-                                keywords: ["ลวก", "ไฟไหม้", "พอง", "ร้อน"],
-                                directCompress: "รีบเปิดน้ำสะอาดอุณหภูมิห้องไหลผ่านแผลต่อเนื่อง 10–20 นาที เพื่อระบายความร้อนออกจากชั้นผิวหนัง (ห้ามใช้น้ำแข็งจัดประคบโดยตรง)",
-                                directMeds: "หลังล้างน้ำสะอาดและถอดแหวน/นาฬิกาออกแล้ว ให้ซับเบาๆ ทาเจลว่านหางจระเข้บริสุทธิ์หรือครีมสำหรับแผลไฟไหม้ และปิดด้วยผ้าก๊อซสะอาดไม่เป็นขุย",
-                                directDanger: "ห้ามทายาสีฟัน น้ำปลา น้ำมัน และห้ามเจาะตุ่มน้ำพองเด็ดขาด! หากแผลพองใหญ่กว่าฝ่ามือหรือไหม้รอบนิ้วต้องไปโรงพยาบาลทันที",
-                                causes: "การบาดเจ็บของเนื้อเยื่อผิวหนังจากความร้อน (แผลไหม้ระดับ 1–2)",
-                                steps: ["รีบเปิดน้ำสะอาดอุณหภูมิห้องไหลผ่านบริเวณที่โดนความร้อนต่อเนื่องนาน 10–20 นาที", "รีบถอดแหวน นาฬิกา หรือกำไลข้อมือออกทันทีก่อนที่เนื้อเยื่อจะบวม", "ซับให้แห้งเบาๆ และปิดแผลด้วยผ้าก๊อซสะอาดที่ไม่เป็นขุย"],
-                                donot: "ห้ามใช้น้ำแข็งจัดประคบโดยตรง ห้ามทายาสีฟัน น้ำปลา น้ำมัน และห้ามเจาะตุ่มน้ำพองเด็ดขาด",
-                                doctor: "แผลพองขนาดใหญ่กว่าฝ่ามือ ผิวหนังไหม้เป็นสีขาวซีดหรือดำคล้ำ หรือเกิดรอบนิ้วและข้อพับ"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ประคบเย็นหากข้อมือซ้นหรือบวมแดงเฉียบพลัน (ใน 48 ชม. แรก) แต่หากเป็นอาการนิ้วล็อกหรือปวดตึงเรื้อรังให้แช่มือในน้ำอุ่น 10–15 นาที",
-                            directMeds: "พักการใช้งานมือและข้อมือ สามารถรับประทานยาพาราเซตามอลบรรเทาปวดเบื้องต้น",
-                            directDanger: "นิ้วมือซีดเย็น ขยับนิ้วไม่ได้ บวมผิดรูปหลังอุบัติเหตุ หรือปวดชารุนแรง ควรพบแพทย์",
-                            causes: "ปลอกหุ้มเอ็นข้อมือหรือนิ้วมืออักเสบจากการใช้งานต่อเนื่อง",
-                            steps: ["พักการใช้งานมือและข้อมือ ลดการพิมพ์งานหรือจับสมาร์ทโฟนต่อเนื่อง", "ประคบเย็นหากมีอาการบวมแดงเฉียบพลัน หรือแช่มือในน้ำอุ่นหากปวดตึงเรื้อรัง"],
-                            donot: "ห้ามดึงหรือหักข้อนิ้วแรงๆ เพื่อให้หายขัด",
-                            doctor: "นิ้วมือซีดเย็น ขยับนิ้วไม่ได้ บวมผิดรูปหลังอุบัติเหตุ หรือปวดชารุนแรง"
-                        }
-                    }
-                }
+                male: ["กระดูกหัก / ข้อเคลื่อน", "แผลไฟไหม้ / น้ำร้อนลวก", "สุนัข / แมว กัด", "แมงกะพรุน", "ถูกไฟฟ้าดูด", "งูกัด", "ผึ้ง / ต่อ / แมลงต่อย"],
+                female: ["กระดูกหัก / ข้อเคลื่อน", "แผลไฟไหม้ / น้ำร้อนลวก", "สุนัข / แมว กัด", "แมงกะพรุน", "ถูกไฟฟ้าดูด", "ลมพิษทั่วไป / ผื่นคัน", "แผลมีดบาด / เลือดออก"]
             },
             legs: {
                 name: "ขาและเท้า",
-                subOrgans: {
-                    thigh_knee: {
-                        code: "ANAT-LOW-01",
-                        name: "ต้นขาและหัวเข่า",
-                        desc: "โครงสร้างรับน้ำหนักตัวขณะเคลื่อนไหว ประกอบด้วยกระดูกต้นขา ลูกสะบ้า หมอนรองกระดูกเข่า และเส้นเอ็นไขว้",
-                        common: ["ตะคริวกล้ามเนื้อน่อง/ต้นขา", "ข้อเข่าอักเสบ", "เข่ากระแทกบวม"],
-                        quickTags: ["เป็นตะคริวที่น่อง/ต้นขา", "ปวดหัวเข่าเวลาขึ้นลงบันได", "เข่าบวมหลังออกกำลังกาย"],
-                        rules: [
-                            {
-                                keywords: ["ตะคริว", "เกร็ง", "น่อง"],
-                                directCompress: "หลังยืดเหยียดกล้ามเนื้อจนคลายตัวแล้ว สามารถประคบอุ่นเบาๆ บริเวณน่องหรือต้นขาเพื่อเพิ่มการไหลเวียนเลือดและลดอาการปวดล้า",
-                                directMeds: "ดื่มน้ำเปล่าหรือเครื่องดื่มเกลือแร่เพื่อชดเชยสมดุลน้ำและแร่ธาตุในร่างกาย",
-                                directDanger: "หากเป็นตะคริวบ่อยครั้งโดยไม่ทราบสาเหตุ ขาบวมแดงร้อนข้างเดียว หรือมีอาการชาและอ่อนแรง ควรปรึกษาแพทย์",
-                                causes: "การหดเกร็งตัวของกล้ามเนื้ออย่างรุนแรงและเฉียบพลัน จากภาวะขาดน้ำหรือกล้ามเนื้อล้า",
-                                steps: ["หยุดเคลื่อนไหวทันที และค่อยๆ ยืดเหยียดกล้ามเนื้อส่วนที่เป็นตะคริวอย่างช้าๆ (เหยียดเข่าตรงและกระดกปลายเท้าเข้าหาลำตัวค้างไว้ 15–30 วินาที)", "นวดคลึงกล้ามเนื้อเบาๆ ในทิศทางเดียวเพื่อช่วยให้เส้นใยกล้ามเนื้อคลายตัว", "ดื่มน้ำเปล่าหรือเครื่องดื่มเกลือแร่เพื่อชดเชยสมดุลน้ำ"],
-                                donot: "ห้ามกระตุกหรือกระชากกล้ามเนื้ออย่างรุนแรงขณะกำลังเกร็งตัว",
-                                doctor: "เป็นตะคริวบ่อยครั้งโดยไม่ทราบสาเหตุ ขาบวมแดงร้อนข้างเดียว หรือมีอาการชาและอ่อนแรง"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "หากข้อเข่าบวมอุ่นหลังใช้งานหรือกระแทก ให้ประคบเย็นครั้งละ 15–20 นาที และหนุนขาสูงเวลานอนพัก",
-                            directMeds: "พักการใช้งานข้อเข่า หลีกเลี่ยงการนั่งพับเพียบ ขัดสมาธิ นั่งยองๆ สามารถรับประทานยาพาราเซตามอลบรรเทาปวด",
-                            directDanger: "ลงน้ำหนักยืนที่ขาไม่ได้ ข้อเข่าล็อกเหยียดหรืองอไม่สุด หรือเข่าบวมแดงร้อนร่วมกับมีไข้สูง ต้องรีบพบแพทย์",
-                            causes: "เอ็นรอบข้อเข่าอักเสบ ข้อเข่าเสื่อมเบื้องต้น หรือกล้ามเนื้อขาใช้งานหนักเกินกำลัง",
-                            steps: ["พักการใช้งานข้อเข่า หลีกเลี่ยงการนั่งพับเพียบ ขัดสมาธิ นั่งยองๆ และการขึ้นลงบันได", "หากข้อเข่าบวมอุ่น ให้ประคบเย็นครั้งละ 15–20 นาที และหนุนขาสูงเวลานอนพัก"],
-                            donot: "ห้ามฝืนวิ่งหรือกระโดดขณะข้อเข่ายังมีอาการบวมน้ำ",
-                            doctor: "ลงน้ำหนักยืนที่ขาไม่ได้ ข้อเข่าล็อกเหยียดหรืองอไม่สุด หรือเข่าบวมแดงร้อนร่วมกับมีไข้สูง"
-                        }
-                    },
-                    ankle_foot: {
-                        code: "ANAT-LOW-02",
-                        name: "ข้อเท้าและเท้า",
-                        desc: "ฐานรับน้ำหนักทั้งหมดของร่างกาย ประกอบด้วยข้อเท้า เอ็นร้อยหวาย กระดูกฝ่าเท้า และพังผืดฝ่าเท้า",
-                        common: ["ข้อเท้าพลิกแพลง", "รองช้ำ/เอ็นฝ่าเท้าอักเสบ", "แผลที่เท้า"],
-                        quickTags: ["ข้อเท้าพลิก ข้อเท้าแพลง", "ปวดส้นเท้าเวลาตื่นนอน", "โดนของมีคมตำเท้า", "เท้าบวมตึง"],
-                        rules: [
-                            {
-                                keywords: ["พลิก", "แพลง", "บวม", "ประคบ"],
-                                directCompress: "ต้อง 'ประคบเย็น' เท่านั้นในช่วง 48 ชั่วโมงแรก! ใช้ผ้าห่อน้ำแข็งประคบครั้งละ 15–20 นาที ทุก 2–3 ชั่วโมง เพื่อหดหลอดเลือดและลดบวม (ห้ามประคบร้อนหรือทายาหม่องร้อนเด็ดขาด)",
-                                directMeds: "พันผ้ายืดพยุงข้อเท้าเบาๆ ยกเท้าสูงกว่าระดับหัวใจ และรับประทานยาพาราเซตามอลบรรเทาปวด",
-                                directDanger: "หากไม่สามารถลงน้ำหนักก้าวเดินได้เลย ข้อเท้าผิดรูป หรือบวมช้ำเขียวอย่างรวดเร็ว (เสี่ยงกระดูกแตก/เอ็นฉีกขาด) ต้องรีบไปเอกซเรย์ที่โรงพยาบาล",
-                                causes: "เส้นเอ็นรอบข้อเท้าถูกยืดหรือฉีกขาดบางส่วนจากการบิดหมุนผิดจังหวะ (ช่วง 48 ชม. แรกต้องประคบเย็นเท่านั้น)",
-                                steps: ["ปฏิบัติตามหลัก R.I.C.E: พักการใช้งานข้อเท้าทันที (Rest) ห้ามฝืนเดินลงน้ำหนัก", "ประคบเย็นด้วยผ้าห่อน้ำแข็ง (Ice) ครั้งละ 15–20 นาที ทุก 2–3 ชั่วโมง ในช่วง 48 ชั่วโมงแรก", "พันผ้ายืดพยุงข้อเท้าเบาๆ (Compression) และยกเท้าสูงกว่าระดับหัวใจ (Elevation)"],
-                                donot: "ห้ามประคบร้อน ทายาหม่องสูตรร้อน หรือบีบนวดข้อเท้าในช่วง 48 ชั่วโมงแรกเด็ดขาด",
-                                doctor: "ไม่สามารถลงน้ำหนักก้าวเดินได้เลย ข้อเท้าผิดรูป บวมช้ำเขียวอย่างรวดเร็ว หรือไม่ดีขึ้นหลัง 3 วัน"
-                            }
-                        ],
-                        defaultAdvice: {
-                            directCompress: "ใช้ฝ่าเท้าคลึงเบาๆ บนขวดน้ำเย็นหรือลูกเทนนิสประมาณ 5–10 นาที เพื่อลดการอักเสบของพังผืดฝ่าเท้า (รองช้ำ)",
-                            directMeds: "พักเท้า หลีกเลี่ยงการเดินเท้าเปล่าบนพื้นแข็ง และเลือกสวมรองเท้าที่มีพื้นนุ่มรองรับอุ้งเท้า",
-                            directDanger: "มีบาดแผลที่เท้าในผู้ป่วยเบาหวาน เท้าบวมกดบุ๋มทั้งสองข้าง หรือปวดรุนแรงจนเดินไม่ได้ ควรรีบพบแพทย์",
-                            causes: "เอ็นฝ่าเท้าอักเสบ (รองช้ำ) หรือการสวมรองเท้าพื้นแข็งเกินไป",
-                            steps: ["พักเท้าและหลีกเลี่ยงการเดินเท้าเปล่าบนพื้นแข็ง", "ใช้ฝ่าเท้าคลึงเบาๆ บนขวดน้ำเย็นหรือลูกเทนนิสประมาณ 5–10 นาที", "เลือกสวมรองเท้าที่มีพื้นนุ่มและรองรับอุ้งเท้า"],
-                            donot: "ห้ามตัดหนังแข็งหรือตาปลาที่เท้าด้วยตนเอง โดยเฉพาะในผู้ป่วยเบาหวาน",
-                            doctor: "มีบาดแผลที่เท้าในผู้ป่วยเบาหวาน เท้าบวมกดบุ๋มทั้งสองข้าง หรือปวดรุนแรงจนเดินไม่ได้"
-                        }
-                    }
-                }
+                male: ["ข้อเท้าพลิก / แพลง", "กระดูกหัก / ข้อเคลื่อน", "งูกัดที่ขาหรือเท้า", "สุนัข / แมว กัด", "เป็นตะคริวที่น่อง", "ปวดหัวเข่า", "ริดสีดวง / ท้องผูก"],
+                female: ["ข้อเท้าพลิก / แพลง", "กระดูกหัก / ข้อเคลื่อน", "งูกัดที่ขาหรือเท้า", "สุนัข / แมว กัด", "เป็นตะคริวที่น่อง", "ปวดหัวเข่า", "ริดสีดวง / ท้องผูก"]
             }
         };
 
-        let currentGender = 'male';
-        let currentMainCat = 'head';
-        let currentSubOrgan = 'brain';
+        // 2. Comprehensive Global Q&A Knowledge Base
+        const globalKnowledgeBase = [
+            {
+                title: "ปวดไมเกรนเบื้องต้น (Migraine)",
+                genderTag: "both",
+                keywords: ["ไมเกรน", "migraine", "ปวดหัว", "ปวดศีรษะ", "ข้างเดียว", "แสงจ้า", "ตุบ", "ปวดขมับ", "ปวดกระบอกตา", "คลื่นไส้ปวดหัว"],
+                directAnswer: "ย้ายไปพักในห้องที่มืดและเงียบ ดื่มน้ำเปล่าให้เพียงพอ ประคบเย็นบริเวณหน้าผากหรือขมับ หากมียาแก้ปวดหรือยาไมเกรนที่แพทย์/เภสัชกรแนะนำ สามารถกินตั้งแต่เริ่มมีอาการได้",
+                genderNote: "พบในเพศหญิงบ่อยกว่าเพศชายประมาณ 2–3 เท่า มักสัมพันธ์กับการเปลี่ยนแปลงของฮอร์โมน เช่น ช่วงก่อนมีประจำเดือน หรือการใช้ยาคุมกำเนิด",
+                causes: "เกิดจากความไวต่อการกระตุ้นของระบบประสาท สารสื่อประสาท และหลอดเลือดในสมอง ปัจจัยกระตุ้น เช่น ความเครียด อดนอน แสงจ้า เสียงดัง กลิ่นฉุน การอดอาหาร ขาดน้ำ คาเฟอีน หรือฮอร์โมน",
+                steps: ["ย้ายเข้าไปพักในห้องที่มืด เงียบ และอากาศถ่ายเทสบาย", "นอนหลับพักผ่อนและดื่มน้ำเปล่าให้เพียงพอ", "ประคบเย็นบริเวณหน้าผากหรือขมับ", "หากมีประวัติใช้ยาแก้ปวดหรือยาบรรเทาไมเกรนที่แพทย์/เภสัชกรแนะนำ สามารถกินตั้งแต่เริ่มมีอาการปวดแรก ๆ ตามขนาดที่เหมาะสม"],
+                donot: ["ห้ามฝืนจ้องหน้าจอหรืออยู่ในที่แสงจ้า/เสียงดังต่อเนื่อง", "ไม่ควรกินยาแก้ปวดเกินขนาดหรือถี่ติดต่อกันหลายวันเอง", "ไม่ควรซื้อยาเฉพาะทางของไมเกรนมากินเองโดยไม่ปรึกษาแพทย์หรือเภสัชกรก่อน"],
+                redFlags: ["ปวดรุนแรงเฉียบพลันผิดปกติ หรือปวดนานเกิน 72 ชั่วโมง", "มีไข้สูง คอแข็ง อาเจียนพุ่ง ชัก ซึม หรือสับสน", "แขนขาอ่อนแรง ชาครึ่งซีก พูดไม่ชัด ตาพร่ามัว เห็นภาพซ้อน เดินเซ", "เกิดหลังศีรษะกระแทก หรือเพิ่งเริ่มเป็นครั้งแรกตอนอายุ 50 ปีขึ้นไป", "เกิดขึ้นในผู้ตั้งครรภ์ เพิ่งคลอด หรือมีประวัติมะเร็ง/ภูมิคุ้มกันบกพร่อง"],
+                refs: [
+                    { label: "National Institute of Neurological Disorders and Stroke (NINDS)", url: "https://x.gd/ko85b" },
+                    { label: "รามา แชนแนล (ม.มหิดล)", url: "https://shorturl.asia/1kbt4z" },
+                    { label: "Mayo Clinic — Migraine", url: "https://shorturl.asia/l6dclb" },
+                    { label: "โรงพยาบาลจุฬาลงกรณ์ สภากาชาดไทย (วิดีโอ)", url: "https://youtu.be/4W7OJT9GTJU?si=nib-X3YCVJ4_LsPQ" }
+                ]
+            },
+            {
+                title: "ไข้สูง / สงสัยไข้เลือดออก",
+                genderTag: "both",
+                keywords: ["ไข้สูง", "ไข้เลือดออก", "ตัวร้อน", "มีไข้", "เป็นไข้", "ปวดเมื่อยตัว", "ปวดกระบอกตา", "ยุงลาย", "เช็ดตัวลดไข้", "ไข้ไม่ลด"],
+                directAnswer: "กินยาพาราเซตามอลตามน้ำหนักตัว เช็ดตัวลดไข้ด้วยน้ำอุ่น/น้ำอุณหภูมิห้อง (เช็ดย้อนรูขุมขนเข้าหาหัวใจ) ดื่มน้ำหรือเกลือแร่มากๆ และ 'ห้ามกินยาแอสไพรินหรือไอบูโพรเฟน (NSAIDs)' เด็ดขาด",
+                genderNote: "ในเด็กเล็กที่มีไข้สูงต้องระวังภาวะชักจากไข้สูง | ในผู้ตั้งครรภ์หรือผู้สูงอายุหากมีไข้เกิน 2 วันควรรีบพบแพทย์",
+                causes: "การติดเชื้อไวรัส เช่น ไข้หวัดใหญ่ โควิด-19 หรือไข้เลือดออกที่มียุงลายเป็นพาหะ",
+                steps: ["เช็ดตัวลดไข้ด้วยผ้าชุบน้ำอุ่นหรือน้ำอุณหภูมิห้อง เช็ดย้อนรูขุมขนเข้าหาหัวใจ พักผ้าตามซอกคอ รักแร้ ขาหนีบ", "รับประทานยาพาราเซตามอลห่างกันอย่างน้อย 4–6 ชั่วโมง", "ดื่มน้ำสะอาดหรือจิบเกลือแร่ ORS ป้องกันภาวะขาดน้ำ"],
+                donot: ["ห้ามรับประทานยาแก้ปวดลดไข้กลุ่ม NSAIDs (เช่น ไอบูโพรเฟน แอสไพริน) เพราะเพิ่มความเสี่ยงเลือดออกในไข้เลือดออก", "ห้ามใช้น้ำเย็นจัดหรือแอลกอฮอล์เช็ดตัวลดไข้"],
+                redFlags: ["ไข้สูงลอยเกิน 2–3 วันไม่ลดลง", "ปวดท้องมาก อาเจียนไม่หยุด ซึมลง", "มีจุดเลือดออกตามตัว เลือดกำเดาไหล อาเจียนเป็นเลือด หรือมือเท้าเย็น"],
+                refs: [{ label: "กรมควบคุมโรค กระทรวงสาธารณสุข", url: "" }]
+            },
+            {
+                title: "สงสัยโรคหลอดเลือดสมอง (Stroke — หลัก BEFAST)",
+                genderTag: "both",
+                keywords: ["สโตรก", "stroke", "ปากเบี้ยว", "พูดไม่ชัด", "ลิ้นแข็ง", "แขนอ่อนแรง", "ขาอ่อนแรง", "ชาครึ่งซีก", "เดินเซ", "หน้าเบี้ยว", "อัมพฤกษ์", "อัมพาต"],
+                directAnswer: "ภาวะฉุกเฉินวิกฤต! ให้จดจำเวลาที่เริ่มมีอาการ และโทร 1669 นำส่งโรงพยาบาลทันทีเพื่อรับการรักษาภายใน 4.5 ชั่วโมง",
+                genderNote: "เพศชายมักมีปัจจัยเสี่ยงจากความดันและการสูบบุหรี่ ส่วนเพศหญิงอาจมีอาการไม่ตรงแบบร่วมด้วย เช่น สับสนเฉียบพลัน อ่อนเพลียมาก หรือสะอึกไม่หยุด",
+                causes: "หลอดเลือดสมองตีบ อุดตัน หรือแตกเฉียบพลัน ทำให้เนื้อเยื่อสมองขาดออกซิเจน",
+                steps: ["สังเกตหลัก BEFAST (เสียการทรงตัว ตามัว ปากเบี้ยว แขนขาอ่อนแรง พูดไม่ชัด)", "โทรแจ้ง 1669 ทันที และแจ้งเวลาเริ่มมีอาการ", "จัดให้นอนตะแคงหรือหนุนศีรษะสูงเล็กน้อยหากรู้สึกตัวดี"],
+                donot: ["ห้ามให้ผู้ป่วยกินน้ำ อาหาร หรือยาใดๆ เองเพราะเสี่ยงสำลัก", "ห้ามรอดูอาการที่บ้านและห้ามขับรถไปโรงพยาบาลเอง"],
+                redFlags: ["ปากเบี้ยว แขนขาอ่อนแรงครึ่งซีก พูดไม่ชัด ตามัวเฉียบพลัน หรือเดินเซ ต้องไปห้องฉุกเฉินทันที"],
+                refs: [{ label: "สถาบันประสาทวิทยา กรมการแพทย์", url: "" }]
+            },
+            {
+                title: "อาการชัก / ลมชัก / ชักจากไข้สูง (ในเด็ก)",
+                genderTag: "both",
+                keywords: ["ชัก", "ลมชัก", "เกร็งกระตุก", "กัดลิ้น", "ตาเหลือก", "เด็กชัก", "ชักไข้สูง"],
+                directAnswer: "จับเวลาที่เริ่มชัก เคลียร์ของแข็งรอบตัว หาหมอนรองศีรษะ และเมื่อหยุดชักให้จับนอนตะแคงกึ่งคว่ำ (ห้ามง้างปากหรือเอาช้อน/นิ้วยัดปากเด็ดขาด)",
+                genderNote: "ในเด็กอายุ 6 เดือน–5 ปี อาจพบภาวะชักจากไข้สูงได้ หากหยุดชักแล้วให้รีบเช็ดตัวลดไข้และพาไปพบแพทย์เพื่อหาสาเหตุ",
+                causes: "กระแสไฟฟ้าในสมองผิดปกติชั่วคราว ไข้สูงจัดในเด็ก น้ำตาลในเลือดต่ำ หรือการบาดเจ็บที่ศีรษะ",
+                steps: ["เคลียร์พื้นที่รอบตัวผู้ป่วยไม่ให้กระแทกของแข็ง", "ใช้ผ้าหรือหมอนนุ่มรองศีรษะและคลายเสื้อผ้าให้หลวม", "จับเวลาการชัก เมื่อหยุดชักแล้วให้จับนอนตะแคง"],
+                donot: ["ห้ามง้างปาก ห้ามเอาช้อน ผ้า หรือนิ้วยัดใส่ปากเด็ดขาด เพราะเสี่ยงฟันหักและอุดกั้นทางเดินหายใจ", "ห้ามกดหรือยึดแขนขาผู้ป่วยขณะชัก"],
+                redFlags: ["ชักนานเกิน 5 นาที", "ชักซ้ำติดกันโดยไม่ฟื้นคืนสติ", "ชักครั้งแรกในชีวิต เกิดในผู้ตั้งครรภ์ หรือเกิดหลังศีรษะกระแทก"],
+                refs: [{ label: "สภากาชาดไทย, สมาคมโรคลมชักแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "เป็นลมแดด (Heatstroke)",
+                genderTag: "both",
+                keywords: ["เป็นลมแดด", "ฮีทสโตรก", "heatstroke", "ตัวร้อนจัด", "หน้ามืด", "เป็นลม", "ลมจับ", "แดดเผา", "วูบ"],
+                directAnswer: "พาเข้าที่ร่ม ถอดเสื้อผ้าชั้นนอก ใช้ผ้าชุบน้ำเย็นเช็ดตามซอกคอ รักแร้ ขาหนีบ และเป่าพัดลมเพื่อลดอุณหภูมิร่างกายโดยเร็ว โทร 1669 หากสับสนหรือหมดสติ",
+                causes: "ร่างกายอยู่ในที่ร้อนจัดเป็นเวลานานจนศูนย์ควบคุมอุณหภูมิในสมองทำงานล้มเหลว",
+                steps: ["เคลื่อนย้ายเข้าที่ร่มที่มีอากาศถ่ายเท", "คลายหรือถอดเสื้อผ้าที่หนาออก", "ใช้ผ้าชุบน้ำเย็นหรือน้ำแข็งประคบตามซอกคอ รักแร้ ขาหนีบ พร้อมพัดลมระบายความร้อน"],
+                donot: ["ห้ามกรอกน้ำให้ผู้ป่วยที่กำลังซึมหรือหมดสติ", "ห้ามให้ยาลดไข้พาราเซตามอลหรือแอสไพรินเพื่อลดความร้อนจากฮีทสโตรก"],
+                redFlags: ["ตัวร้อนจัดผิวแห้งไม่มีเหงื่อ", "สับสน เพ้อ ชัก หรือหมดสติ (โทร 1669 ทันที)"],
+                refs: [{ label: "กรมควบคุมโรค กระทรวงสาธารณสุข", url: "" }]
+            },
+            {
+                title: "ศีรษะกระแทก (Head Injury)",
+                genderTag: "both",
+                keywords: ["ศีรษะกระแทก", "หัวโน", "หัวแตก", "หัวฟาด", "ล้มหัวฟาด", "กระแทกหัว"],
+                directAnswer: "ประคบเย็นทันทีครั้งละ 15–20 นาที ห้ามกินแอสไพรินหรือไอบูโพรเฟน และสังเกตอาการทางระบบประสาทอย่างน้อย 24 ชั่วโมง",
+                causes: "การบาดเจ็บของเนื้อเยื่ออ่อนบริเวณหนังศีรษะ หรือภาวะสมองกระทบกระเทือนเบื้องต้น",
+                steps: ["นั่งหรือนอนพักนิ่งๆ หลีกเลี่ยงการขยับศีรษะเร็วๆ", "ประคบเย็นด้วยผ้าสะอาดห่อน้ำแข็ง ครั้งละ 15–20 นาที", "สังเกตอาการอย่างน้อย 24 ชั่วโมง"],
+                donot: ["ห้ามกินแอสไพรินหรือไอบูโพรเฟนเพราะเพิ่มความเสี่ยงเลือดออกในสมอง", "ห้ามปล่อยให้ผู้ป่วยหลับลึกโดยไม่ปลุกเช็กอาการ"],
+                redFlags: ["อาเจียนพุ่ง ซึมลง สับสน พูดไม่ชัด แขนขาอ่อนแรง", "รูม่านตาไม่เท่ากัน หรือมีเลือด/น้ำใสไหลออกจากหูหรือจมูก"],
+                refs: [{ label: "สถาบันการแพทย์ฉุกเฉินแห่งชาติ (สพฉ. 1669)", url: "" }]
+            },
+            {
+                title: "ตากุ้งยิง / ตาแดงอักเสบ",
+                genderTag: "both",
+                keywords: ["ตากุ้งยิง", "ตาแดง", "ตาอักเสบ", "เปลือกตาบวม", "ตุ่มที่ตา", "ขี้ตา", "คันตา", "เจ็บตา"],
+                directAnswer: "ตากุ้งยิง: ประคบอุ่นที่เปลือกตาปิดสนิท 10–15 นาที วันละ 3–4 ครั้ง (ห้ามบีบหนองเอง) | ตาแดง: ล้างมือบ่อยๆ งดขยี้ตา และแยกผ้าเช็ดหน้า",
+                causes: "การอุดตันและติดเชื้อแบคทีเรียที่ต่อมไขมันบริเวณเปลือกตา (ตากุ้งยิง) หรือการติดเชื้อไวรัส/แบคทีเรีย/ภูมิแพ้ที่เยื่อบุตา",
+                steps: ["ประคบอุ่นด้วยผ้าสะอาด 10–15 นาที วันละ 3–4 ครั้งหากเป็นตากุ้งยิง", "หลีกเลี่ยงการแต่งหน้าและถอดคอนแทคเลนส์ชั่วคราว", "ล้างมือให้สะอาดทุกครั้งก่อน-หลังสัมผัสตา"],
+                donot: ["ห้ามบีบหรือใช้เข็มเจาะตุ่มตากุ้งยิงเองเด็ดขาด", "ห้ามขยี้ตาหรือใช้ยาหยอดตาร่วมกับผู้อื่น"],
+                redFlags: ["ตามัวลง มองไม่ชัด", "ปวดเบ้าตารุนแรง หรือบวมแดงลามรอบดวงตา"],
+                refs: [{ label: "ราชวิทยาลัยจักษุแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "สารเคมีกระเด็นเข้าตา / ฝุ่นเข้าตา",
+                genderTag: "both",
+                keywords: ["สารเคมีเข้าตา", "สารเคมี", "เข้าตา", "ฝุ่นเข้าตา", "น้ำยาเข้าตา", "สบู่เข้าตา", "กรดเข้าตา", "แสบตา"],
+                directAnswer: "เปิดน้ำสะอาดหรือน้ำเกลือล้างตาต่อเนื่องทันที 15–20 นาที ให้น้ำไหลจากหัวตาไปหางตา และห้ามขยี้ตาเด็ดขาด",
+                causes: "การระคายเคืองหรือไหม้ของกระจกตาจากสารเคมีหรือสิ่งแปลกปลอม",
+                steps: ["แหวกเปลือกตาให้กว้างแล้วล้างด้วยน้ำสะอาดหรือน้ำเกลือต่อเนื่อง 15–20 นาที", "รีบนำส่งโรงพยาบาลพร้อมฉลากสารเคมีหากเป็นกรด/ด่างหรือน้ำยาเคมี"],
+                donot: ["ห้ามขยี้ตาเด็ดขาด", "ห้ามหยอดยาใดๆ เอง"],
+                redFlags: ["สารเคมีเข้าตาทุกกรณีต้องพบจักษุแพทย์ทันที", "ปวดเบ้าตารุนแรง หรือตามัวลง"],
+                refs: [{ label: "ราชวิทยาลัยจักษุแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "เลือดกำเดาไหล (Epistaxis)",
+                genderTag: "both",
+                keywords: ["เลือดกำเดา", "กำเดา", "เลือดออกจมูก", "จมูกเลือดออก"],
+                directAnswer: "นั่งตัวตรง ก้มหน้าลงเล็กน้อย บีบปีกจมูกแน่นๆ นาน 10 นาที หายใจทางปาก และประคบเย็นที่สันจมูก (ห้ามเงยหน้า)",
+                causes: "เส้นเลือดฝอยบริเวณผนังกั้นโพรงจมูกด้านหน้าแตกจากอากาศแห้ง การแคะจมูก หรือการกระแทก",
+                steps: ["นั่งตัวตรงและก้มศีรษะไปข้างหน้าเล็กน้อย", "บีบปีกจมูกส่วนอ่อนทั้งสองข้างแน่นๆ 10 นาที", "ประคบเย็นบริเวณสันจมูก"],
+                donot: ["ห้ามเงยหน้าเด็ดขาดเพราะจะสำลักเลือดลงหลอดลม", "ห้ามยัดทิชชูเข้าไปในรูจมูก"],
+                redFlags: ["เลือดไม่หยุดไหลหลังบีบครบ 20 นาที", "เกิดหลังอุบัติเหตุกระแทกที่ใบหน้า หรือกินยาละลายลิ่มเลือดอยู่"],
+                refs: [{ label: "สมาคมโสต ศอ นาสิกแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ฟันหลุดจากอุบัติเหตุ (Avulsed Tooth)",
+                genderTag: "both",
+                keywords: ["ฟันหลุด", "ฟันหัก", "ฟันกระแทก", "ฟันร่วง"],
+                directAnswer: "จับเฉพาะ 'ตัวฟัน' (ห้ามจับรากฟัน) ล้างเบาๆ ด้วยนมจืดหรือน้ำเกลือ แช่ในนมจืดแล้วรีบไปพบทันตแพทย์ภายใน 30–60 นาที",
+                causes: "แรงกระแทกบริเวณใบหน้าและช่องปากทำให้ฟันแท้หลุดทั้งราก",
+                steps: ["เก็บฟันโดยจับเฉพาะส่วนหัวฟัน", "ล้างเศษดินออกเบาๆ ด้วยน้ำเกลือหรือนมจืด", "แช่ฟันในนมจืดหรือสารละลายน้ำเกลือ แล้วรีบพบทันตแพทย์ภายใน 1 ชั่วโมง"],
+                donot: ["ห้ามขัดถูรากฟัน", "ห้ามแช่ฟันในน้ำประปาหรือปล่อยให้ฟันแห้ง"],
+                redFlags: ["มีเลือดออกจากเหงือกไม่หยุด หรือสงสัยขากรรไกรหัก"],
+                refs: [{ label: "ทันตแพทยสมาคมแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "แมลงเข้าหู / ก้างปลาติดคอ",
+                genderTag: "both",
+                keywords: ["แมลงเข้าหู", "มดเข้าหู", "ก้างปลา", "ก้าง", "ติดคอ", "ของติดคอ"],
+                directAnswer: "แมลงเข้าหู: หยอดเบบี้ออยล์/น้ำมันมะกอก 5–10 นาทีแล้วเอียงออก | ก้างปลาติดคอ: หยุดกิน ลองไอเบาๆ หรือกลั้วคอ (ห้ามปั้นข้าวเหนียวกลืน)",
+                causes: "สิ่งแปลกปลอมติดในช่องหูชั้นนอกหรือเยื่อบุลำคอ",
+                steps: ["หากแมลงเข้าหู หยอดเบบี้ออยล์หรือน้ำมันมะกอกแล้วเอียงให้ไหลออก", "หากก้างปลาติดคอ หยุดกินทันที ลองไอเบาๆ หรือพบแพทย์เพื่อคีบออก"],
+                donot: ["ห้ามใช้ไม้ปั่นหูเขี่ยแมลง", "ห้ามปั้นข้าวเหนียวหรือกล้วยกลืนลงไปดันก้าง"],
+                redFlags: ["ปวดหูรุนแรง มีเลือดออก", "กลืนน้ำลายไม่ได้ หรือหายใจลำบาก"],
+                refs: [{ label: "คณะแพทยศาสตร์ศิริราชพยาบาล มหาวิทยาลัยมหิดล", url: "" }]
+            },
+            {
+                title: "เจ็บแน่นหน้าอก (สงสัยกล้ามเนื้อหัวใจขาดเลือด)",
+                genderTag: "both",
+                keywords: ["แน่นหน้าอก", "เจ็บหน้าอก", "หัวใจ", "ใจสั่น", "เจ็บอก", "หัวใจวาย", "แน่นอก"],
+                directAnswer: "หยุดออกแรงทันที นั่งพิงพนักในท่าที่หายใจสะดวก คลายเสื้อผ้าให้หลวม และโทรแจ้งสายด่วนฉุกเฉิน 1669 ทันที",
+                genderNote: "เพศชายมักเจ็บแน่นเหมือนมีของหนักทับกลางอกร้าวไปแขนซ้ายหรือกราม | เพศหญิงมีโอกาสแสดงอาการไม่ตรงแบบสูงกว่า เช่น จุกแน่นลิ้นปี่ คลื่นไส้ อ่อนเพลียผิดปกติ หายใจไม่เต็มอิ่ม หรือปวดร้าวหลังส่วนบน",
+                causes: "สงสัยภาวะหลอดเลือดหัวใจตีบหรืออุดตันเฉียบพลัน",
+                steps: ["หยุดออกแรงทันที นั่งพิงพนักในท่ากึ่งนั่งกึ่งนอน", "คลายเสื้อผ้าหรือเข็มขัดให้หลวม", "โทรแจ้ง 1669 ทันที"],
+                donot: ["ห้ามผู้ป่วยขับรถไปโรงพยาบาลเอง", "ห้ามเดินขึ้นลงบันได"],
+                redFlags: ["เจ็บแน่นหน้าอกร่วมกับเหนื่อยหอบ เหงื่อแตกตัวเย็น เป็นภาวะฉุกเฉินวิกฤต"],
+                refs: [{ label: "สมาคมแพทย์โรคหัวใจแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ภาวะน้ำตาลในเลือดต่ำ (Hypoglycemia)",
+                genderTag: "both",
+                keywords: ["น้ำตาลต่ำ", "น้ำตาลตก", "เบาหวาน", "มือสั่น", "ใจสั่นเหงื่อแตก", "หิวจนสั่น"],
+                directAnswer: "ใช้หลัก 15-15 Rule: หากยังรู้สึกตัวดี ให้กินของหวาน/น้ำตาล 15 กรัม (เช่น น้ำผลไม้/น้ำอัดลมครึ่งแก้ว ลูกอม 3 เม็ด) แล้วนั่งพัก 15 นาที หากไม่ดีขึ้นให้กินซ้ำหรือโทร 1669",
+                causes: "พบได้บ่อยในผู้ป่วยเบาหวานที่กินน้อยกว่าปกติ ออกกำลังกายหนัก หรือฉีดอินซูลินเกินขนาด",
+                steps: ["ตรวจระดับน้ำตาลปลายนิ้ว (ถ้ามีเครื่อง) ถ้าน้อยกว่า 70 mg/dL ให้รีบแก้ไข", "ดื่มน้ำหวาน น้ำผลไม้ครึ่งแก้ว หรืออมลูกอม 3 เม็ด (คาร์โบไฮเดรต 15 กรัม)", "รอ 15 นาทีแล้วประเมินอาการซ้ำ"],
+                donot: ["ห้ามกรอกน้ำหวานหรือยัดอาหารใส่ปากหากผู้ป่วยซึม หมดสติ หรือชัก (ให้โทร 1669 ทันที)"],
+                redFlags: ["สับสน พูดไม่รู้เรื่อง ชัก หรือหมดสติ"],
+                refs: [{ label: "สมาคมโรคเบาหวานแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ภาวะแพ้รุนแรงเฉียบพลัน (Anaphylaxis)",
+                genderTag: "both",
+                keywords: ["แพ้รุนแรง", "anaphylaxis", "หน้าบวม", "ปากบวม", "หายใจมีเสียงวี้ด", "ลมพิษทั้งตัว", "แพ้อาหาร", "แพ้ยา"],
+                directAnswer: "ภาวะฉุกเฉินถึงชีวิต! โทร 1669 ทันที หากผู้ป่วยมียาฉีดอะดรีนาลีน (EpiPen) ให้ฉีดที่หน้าขาด้านนอก และจัดให้นอนราบยกขาสูง",
+                causes: "ปฏิกิริยาภูมิแพ้ขั้นรุนแรงต่ออาหาร ยา หรือแมลงต่อย ทำให้ทางเดินหายใจบวมและความดันโลหิตตกเฉียบพลัน",
+                steps: ["โทรแจ้ง 1669 ทันที", "หากผู้ป่วยมี EpiPen ให้ช่วยฉีดเข้ากล้ามเนื้อต้นขาด้านนอกทันที", "ให้นอนราบและยกขาสูง (หากหายใจลำบากให้นั่งตัวตรงเล็กน้อย)"],
+                donot: ["ห้ามรอดูอาการว่าผื่นจะยุบเองไหม", "ห้ามให้ผู้ป่วยลุกยืนกะทันหันเพราะอาจความดันตกหมดสติ"],
+                redFlags: ["ลมพิษขึ้นทั่วตัวร่วมกับริมฝีปาก/เปลือกตาบวม เสียงแหบ หายใจมีเสียงวี้ด หรือหน้ามืด"],
+                refs: [{ label: "สมาคมโรคภูมิแพ้ โรคหืด และวิทยาภูมิคุ้มกันแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ลมพิษทั่วไป / ผื่นแพ้สัมผัส (ไม่รุนแรง)",
+                genderTag: "both",
+                keywords: ["ลมพิษ", "ผื่นคัน", "ผื่นแดง", "คันตามตัว", "แพ้ครีม", "แพ้ฝุ่น", "ตุ่มคัน"],
+                directAnswer: "ล้างบริเวณที่สัมผัสสิ่งกระตุ้นด้วยน้ำสะอาดและสบู่อ่อน ประคบเย็นเพื่อลดอาการคัน ทาคาลาไมน์ หรือกินยาแก้แพ้ (Antihistamine) ตามคำแนะนำเภสัชกร",
+                causes: "ปฏิกิริยาภูมิแพ้เฉพาะที่จากอาหาร ยา แมลง สบู่/ครีม หรือความร้อนเย็น",
+                steps: ["ล้างผิวหนังบริเวณที่แพ้ด้วยน้ำสะอาด", "ประคบเย็น 10–15 นาทีเพื่อลดความร้อนและอาการคัน", "ทายาบรรเทาอาการคัน (เช่น คาลาไมน์) หรือกินยาแก้แพ้"],
+                donot: ["ห้ามเกาแรงๆ เพราะผิวถลอกเสี่ยงติดเชื้อแบคทีเรีย", "ห้ามใช้ยาสเตียรอยด์แรงๆ ทาบริเวณใบหน้าหรือขาหนีบเอง"],
+                redFlags: ["ผื่นลามเร็วทั้งตัวร่วมกับปากบวม ตาบวม เสียงแหบ หรือหายใจลำบาก (เปลี่ยนเป็นภาวะแพ้รุนแรง โทร 1669)"],
+                refs: [{ label: "สมาคมแพทย์ผิวหนังแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "สำลักอาหารอุดกั้นทางเดินหายใจ (ผู้ใหญ่ & เด็กเล็ก)",
+                genderTag: "both",
+                keywords: ["สำลัก", "หายใจไม่ออก", "ติดคอหายใจไม่ออก", "เด็กสำลัก", "ทารกสำลัก"],
+                directAnswer: "ผู้ใหญ่/เด็กโต: ทำท่า Heimlich Maneuver | เด็กทารกอายุต่ำกว่า 1 ปี: คว่ำหน้าพาดแขน ตบหลังระหว่างสะบัก 5 ครั้ง สลับหงายหน้ากดกลางอก 5 ครั้ง และโทร 1669",
+                genderNote: "สำคัญ: ห้ามใช้วิธีกระทุ้งท้อง (Heimlich) กับเด็กทารกอายุต่ำกว่า 1 ปี เพราะเสี่ยงต่อการบาดเจ็บอวัยวะภายใน",
+                causes: "สิ่งแปลกปลอมอุดกั้นทางเดินหายใจส่วนบน (ภาวะฉุกเฉินวิกฤต)",
+                steps: ["หากยังไอมีเสียงได้ให้กระตุ้นให้ไอแรงๆ", "ผู้ใหญ่ที่หายใจไม่ออก: ยืนด้านหลังกระทุ้งเหนือสะดือเข้าและขึ้นบนเร็วๆ (Heimlich)", "ทารก < 1 ปี: ตบหลัง 5 ครั้ง สลับกดหน้าอก 5 ครั้ง จนสิ่งแปลกปลอมหลุด"],
+                donot: ["ห้ามตบหลังขณะที่ผู้ใหญ่ยังยืนหรือนั่งตัวตรง", "ห้ามล้วงคอแบบสุ่มถ้ามองไม่เห็นสิ่งแปลกปลอม"],
+                redFlags: ["ภาวะสำลักอุดกั้นทางเดินหายใจต้องโทร 1669 ทันที"],
+                refs: [{ label: "สถาบันการแพทย์ฉุกเฉินแห่งชาติ (สพฉ. 1669)", url: "" }]
+            },
+            {
+                title: "หอบหืดกำเริบเฉียบพลัน (Asthma Attack)",
+                genderTag: "both",
+                keywords: ["หอบหืด", "หืดกำเริบ", "หายใจวี้ด", "พ่นยา", "หอบเหนื่อย"],
+                directAnswer: "นั่งตัวตรงโน้มไปข้างหน้าเล็กน้อย พ่นยาขยายหลอดลมฉุกเฉินตามแพทย์สั่ง (2–4 พัฟ) และหายใจช้าๆ หากไม่ดีขึ้นใน 15–20 นาทีให้โทร 1669",
+                causes: "หลอดลมตีบเกร็งเฉียบพลันจากฝุ่น PM2.5 ควัน อากาศเปลี่ยน หรือการติดเชื้อ",
+                steps: ["นั่งตัวตรงในที่อากาศถ่ายเทสะดวก", "ใช้ยาพ่นขยายหลอดลมฉุกเฉินตามแผนการรักษาของแพทย์", "คลายเสื้อผ้าให้หลวม"],
+                donot: ["ห้ามให้นอนราบเพราะจะหายใจลำบากขึ้น"],
+                redFlags: ["พูดเป็นประโยคไม่ได้ ริมฝีปากเขียวคล้ำ หรือไม่ดีขึ้นหลังพ่นยา"],
+                refs: [{ label: "สภาองค์กรโรคหืดแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "จมน้ำ (Drowning)",
+                genderTag: "both",
+                keywords: ["จมน้ำ", "สำลักน้ำ", "ตกน้ำ"],
+                directAnswer: "ช่วยเหลือตามหลัก 'ตะโกน โยน ยื่น' (อย่ากระโดดลงไปช่วยถ้าว่ายไม่เก่ง) เมื่อนำขึ้นฝั่งแล้วหากไม่หายใจให้โทร 1669 และเริ่มทำ CPR ทันที",
+                causes: "ขาดออกซิเจนจากการจมน้ำ (ภาวะฉุกเฉินวิกฤต)",
+                steps: ["ตะโกนขอความช่วยเหลือ โยนของลอยน้ำ หรือยื่นไม้/เชือกให้จับ", "เมื่อขึ้นฝั่งให้ตรวจการหายใจ หากไม่หายใจให้โทร 1669 และกดหน้าอกทำ CPR ทันที"],
+                donot: ["ห้ามอุ้มผู้ป่วยพาดบ่าวิ่งหรือกดท้องเพื่อเอาน้ำออก เพราะทำให้เสียเวลาช่วยชีวิตและเสี่ยงสำลัก"],
+                redFlags: ["ผู้ที่จมน้ำทุกคนแม้ฟื้นแล้วควรไปโรงพยาบาลเพื่อเฝ้าระวังภาวะปอดอักเสบหรือน้ำท่วมปอดภายหลัง"],
+                refs: [{ label: "กรมควบคุมโรค, สถาบันการแพทย์ฉุกเฉินแห่งชาติ (สพฉ. 1669)", url: "" }]
+            },
+            {
+                title: "กลืนกินสารพิษ / สารเคมีกัดกร่อน",
+                genderTag: "both",
+                keywords: ["กินยาเกินขนาด", "กลืนสารพิษ", "กินน้ำยาล้างห้องน้ำ", "กินไฮเตอร์", "กรด", "ด่าง", "สารพิษ"],
+                directAnswer: "โทร 1669 หรือศูนย์พิษวิทยา (1367) ทันที เก็บฉลาก/ขวดสารเคมีไปด้วย และ 'ห้ามล้วงคอหรือทำให้อาเจียนเด็ดขาด' หากเป็นกรด ด่าง หรือน้ำมัน",
+                causes: "การรับประทานสารเคมีอันตรายหรือยาเกินขนาดโดยอุบัติเหตุหรือตั้งใจ",
+                steps: ["โทรแจ้ง 1669 หรือศูนย์พิษวิทยารามาธิบดี 1367 ทันที", "เก็บภาชนะ/ฉลากสารเคมีนำส่งแพทย์ด้วย", "ล้างปากเบาๆ ด้วยน้ำเปล่าหากมีสารเคมีเปื้อนริมฝีปาก"],
+                donot: ["ห้ามล้วงคอทำให้อาเจียนเด็ดขาดในกรณีสารเคมีกัดกร่อน (น้ำยาล้างห้องน้ำ ไฮเตอร์ น้ำมัน) เพราะจะไหม้หลอดอาหารซ้ำ"],
+                redFlags: ["ทุกกรณีที่กลืนสารเคมีหรือยาเกินขนาดต้องไปโรงพยาบาลทันที"],
+                refs: [{ label: "ศูนย์พิษวิทยา รามาธิบดี (สายด่วน 1367)", url: "" }]
+            },
+            {
+                title: "โรคกระเพาะอาหารอักเสบ (Gastritis)",
+                genderTag: "both",
+                keywords: ["กระเพาะ", "gastritis", "แสบท้อง", "ลิ้นปี่", "จุกแน่นท้อง", "ปวดท้อง", "ท้องอืด", "อาหารไม่ย่อย", "ปวดกระเพาะ"],
+                directAnswer: "รับประทานอาหารให้ตรงเวลา แบ่งเป็นมื้อเล็กๆ เลือกอาหารอ่อนย่อยง่าย และหลีกเลี่ยงยาแก้ปวดกลุ่ม NSAIDs (เช่น แอสไพริน ไอบูโพรเฟน) รวมถึงแอลกอฮอล์และอาหารรสเผ็ดจัด",
+                causes: "เกิดจากการอักเสบของเยื่อบุภายในกระเพาะอาหาร ได้แก่ การติดเชื้อแบคทีเรีย Helicobacter pylori (H. pylori) การกินยาแก้ปวดบางชนิดเป็นเวลานาน (แอสไพริน/NSAIDs) แอลกอฮอล์ การสูบบุหรี่ อาหารเป็นพิษ และความเครียดทางร่างกาย",
+                steps: ["รับประทานอาหารให้ตรงเวลาและแบ่งเป็นมื้อเล็ก ๆ", "เลือกรับประทานอาหารอ่อนที่ย่อยง่าย", "ดื่มน้ำและพักผ่อนให้เพียงพอ", "หลีกเลี่ยงอาหารหรือเครื่องดื่มที่ระคายเคือง", "พบแพทย์เพื่อรับการตรวจและกินยาตามแพทย์สั่งอย่างเคร่งครัด"],
+                donot: ["ไม่ควรดื่มเครื่องดื่มแอลกอฮอล์ และไม่ควรสูบบุหรี่", "หลีกเลี่ยงอาหารรสเผ็ดจัด", "ไม่ควรซื้อยาแก้ปวดที่ระคายเคืองกระเพาะ เช่น แอสไพริน ไอบูโพรเฟน มาใช้เอง", "ไม่ควรซื้อยาปฏิชีวนะมากินเอง"],
+                redFlags: ["อาเจียนเป็นเลือด หรือคล้ายกากกาแฟ", "ถ่ายอุจจาระสีดำ", "ปวดท้องรุนแรงฉับพลัน", "หน้ามืด เป็นลม หรืออ่อนเพลียผิดปกติ", "อาเจียนต่อเนื่องจนดื่มน้ำไม่ได้"],
+                refs: [
+                    { label: "คณะแพทยศาสตร์ศิริราชพยาบาล มหาวิทยาลัยมหิดล", url: "https://www.si.mahidol.ac.th/TH/healthdetail.asp?aid=359" },
+                    { label: "โรงพยาบาลบำรุงราษฎร์ — กระเพาะอาหารอักเสบ", url: "https://www.bumrungrad.com/th/conditions/gastritis" }
+                ]
+            },
+            {
+                title: "อาหารเป็นพิษ / ท้องเสียเฉียบพลัน",
+                genderTag: "both",
+                keywords: ["ท้องเสีย", "อาหารเป็นพิษ", "ถ่ายเหลว", "อาเจียน", "อ้วก", "ปวดบิดท้อง", "ท้องร่วง", "จู๊ดๆ", "ขี้แตก", "ors", "ยาหยุดถ่าย"],
+                directAnswer: "จิบผงเกลือแร่ (ORS สำหรับท้องเสีย) ทีละน้อยแต่บ่อยครั้ง ทานอาหารอ่อนย่อยง่าย และห้ามทานยาหยุดถ่ายหรือใช้เกลือแร่ออกกำลังกาย (ORT) แทน",
+                causes: "การติดเชื้อในระบบทางเดินอาหารหรือภาวะอาหารเป็นพิษ ทำให้ปวดบิดท้อง คลื่นไส้ อาเจียน ถ่ายเหลวเป็นน้ำหลายครั้ง",
+                steps: ["จิบผงเกลือแร่ (ORS สำหรับท้องเสีย) ทีละน้อยแต่บ่อยครั้ง", "ทานอาหารอ่อนย่อยง่าย เช่น ข้าวต้ม โจ๊ก"],
+                donot: ["ห้ามทานยาหยุดถ่าย เพราะจะทำให้เชื้อโรคค้างอยู่ในลำไส้", "ห้ามใช้เกลือแร่สำหรับเสียเหงื่อจากการออกกำลังกาย (ORT) แทน"],
+                redFlags: ["ถ่ายเป็นมูกเลือด", "มีไข้สูง", "ปากแห้ง ปัสสาวะออกน้อยมาก ให้ไปโรงพยาบาลทันที"],
+                refs: [{ label: "กรมการแพทย์ กระทรวงสาธารณสุข", url: "" }]
+            },
+            {
+                title: "กรดไหลย้อน (GERD)",
+                genderTag: "both",
+                keywords: ["กรดไหลย้อน", "gerd", "เรอเปรี้ยว", "แสบร้อนกลางอก", "แสบอก", "ขมคอ", "จุกคอ"],
+                directAnswer: "ทานยาลดกรด (Antacids) แบ่งอาหารเป็นมื้อย่อยๆ และเว้นการนอนราบทันทีหลังทานอาหารอย่างน้อย 3 ชั่วโมง",
+                causes: "กรดในกระเพาะอาหารไหลย้อนขึ้นมาบริเวณหลอดอาหาร ทำให้ปวดแสบท้องบริเวณลิ้นปี่ แสบร้อนกลางอก เรอเปรี้ยว จุกแน่นท้อง",
+                steps: ["ทานยาลดกรด (Antacids) ตามคำแนะนำแพทย์หรือเภสัชกร", "ทานอาหารให้ตรงเวลา แบ่งเป็นมื้อย่อยๆ", "นั่งหรือยืนตัวตรงหลังทานอาหารอย่างน้อย 3 ชั่วโมง"],
+                donot: ["ห้ามนอนราบทันทีหลังทานอาหาร (อย่างน้อย 3 ชั่วโมง)", "งดอาหารรสจัด ชา กาแฟ แอลกอฮอล์"],
+                redFlags: ["อาเจียนเป็นเลือด หรือถ่ายอุจจาระดำสนิท ให้รีบพบแพทย์"],
+                refs: [{ label: "สมาคมแพทย์ระบบทางเดินอาหารแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ท้องผูก / ริดสีดวงทวารเฉียบพลัน",
+                genderTag: "both",
+                keywords: ["ท้องผูก", "ริดสีดวง", "ถ่ายเป็นเลือด", "เลือดออกก้น", "ติ่งทวาร", "เจ็บก้น", "อึไม่ออก"],
+                directAnswer: "ดื่มน้ำสะอาดวันละ 2–2.5 ลิตร กินผักผลไม้ที่มีกากใย และหากปวดบวมริดสีดวงให้แช่ก้นในน้ำอุ่น (Sitz Bath) 10–15 นาที",
+                causes: "การเบ่งถ่ายแรงๆ จากภาวะท้องผูกหรือนั่งห้องน้ำนานเกินไป ทำให้หลอดเลือดดำบริเวณทวารหนักโป่งพอง",
+                steps: ["เพิ่มการดื่มน้ำและรับประทานอาหารกากใยสูง", "แช่ก้นในน้ำอุ่น 10–15 นาทีเพื่อลดอาการปวดบวม", "ไม่นั่งเล่นมือถือหรือเบ่งถ่ายนานเกิน 5–10 นาที"],
+                donot: ["ห้ามซื้อยาระบายชนิดกระตุ้นมากินต่อเนื่องเป็นประจำเอง", "ห้ามดึงหรือเจาะติ่งริดสีดวงเอง"],
+                redFlags: ["ถ่ายเป็นเลือดสดปริมาณมาก หน้ามืด อ่อนเพลีย", "อุจจาระสีดำสนิท", "มีก้อนแข็งที่ทวารหนักปวดรุนแรงและดันไม่เข้า"],
+                refs: [{ label: "สมาคมแพทย์ระบบทางเดินอาหารแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ปวดท้องน้อยด้านขวา (สงสัยไส้ติ่งอักเสบ)",
+                genderTag: "both",
+                keywords: ["ท้องน้อยด้านขวา", "ด้านขวา", "ไส้ติ่ง", "ปวดขวาล่าง"],
+                directAnswer: "งดน้ำและงดอาหารทุกชนิดทันที ห้ามกินยาแก้ปวด/ยาถ่าย ห้ามประคบร้อน และรีบไปโรงพยาบาลโดยเร็วที่สุด",
+                genderNote: "ในเพศหญิงวัยเจริญพันธุ์ แพทย์จำเป็นต้องตรวจแยกจากภาวะทางนรีเวช เช่น ถุงน้ำรังไข่แตก หรือการตั้งครรภ์นอกมดลูก",
+                causes: "อาจเป็นสัญญาณของภาวะไส้ติ่งอักเสบเฉียบพลัน",
+                steps: ["งดน้ำและงดอาหารทุกชนิดทันที", "นอนพักนิ่งๆ", "รีบเดินทางไปโรงพยาบาลโดยเร็วที่สุด"],
+                donot: ["ห้ามกินยาแก้ปวด ยาลดไข้ หรือยาถ่ายเพราะจะบดบังอาการ", "ห้ามประคบร้อนหรือนวดกดหน้าท้อง"],
+                redFlags: ["ปวดท้องน้อยด้านขวาร่วมกับมีไข้ต่ำๆ คลื่นไส้ เบื่ออาหาร ต้องพบแพทย์ทันที"],
+                refs: [{ label: "ราชวิทยาลัยศัลยแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            // --- เฉพาะเพศชาย ---
+            {
+                title: "ปวดอัณฑะเฉียบพลัน (สงสัยภาวะอัณฑะบิดขั้ว)",
+                genderTag: "male",
+                keywords: ["ปวดอัณฑะ", "อัณฑะ", "ถุงอัณฑะ", "เจ็บไข่", "ปวดไข่", "ไข่บวม", "ลูกอัณฑะ"],
+                directAnswer: "ภาวะฉุกเฉินวิกฤตของเพศชาย! งดน้ำงดอาหาร ห้ามประคบร้อน ห้ามบีบนวด และรีบไปโรงพยาบาลภายใน 4–6 ชั่วโมงแรกเพื่อรักษาเนื้อเยื่อ",
+                genderNote: "ข้อมูลเฉพาะเพศชาย — อัณฑะบิดขั้ว (Testicular Torsion) พบได้น้อยแต่หากไปช้าเกิน 6 ชั่วโมงอาจสูญเสียอัณฑะข้างนั้นได้",
+                causes: "สายรั้งอัณฑะบิดตัวทำให้เลือดไปเลี้ยงไม่เพียงพอ หรือการอักเสบติดเชื้อ",
+                steps: ["งดน้ำและงดอาหารทันทีเผื่อต้องผ่าตัดฉุกเฉิน", "นอนหงายใช้ผ้าขนหนูม้วนรองใต้ถุงอัณฑะเบาๆ", "รีบไปห้องฉุกเฉินภายใน 4–6 ชั่วโมง"],
+                donot: ["ห้ามบีบนวด ดันก้อนกลับเอง หรือประคบร้อนเด็ดขาด"],
+                redFlags: ["ปวดอัณฑะรุนแรงเฉียบพลัน บวมแดง คลื่นไส้อาเจียน ต้องพบแพทย์ทันที"],
+                refs: [{ label: "สมาคมศัลยแพทย์ระบบปัสสาวะแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ภาวะหนังหุ้มปลายรัดองคชาต (Paraphimosis)",
+                genderTag: "male",
+                keywords: ["หนังหุ้มปลายรัด", "รูดกลับไม่ได้", "paraphimosis", "หนังหุ้มปลายบวม", "ปลายจู๋บวม", "รูดหนังหุ้ม"],
+                directAnswer: "ภาวะฉุกเฉิน! หากหนังหุ้มปลายรูดเปิดค้างแล้วดึงกลับลงไม่ได้จนปลายองคชาตบวมเป่ง ให้ประคบเย็นเบาๆ เพื่อลดบวมแล้วรีบไปโรงพยาบาลทันที",
+                genderNote: "ข้อมูลเฉพาะเพศชาย — หากปล่อยทิ้งไว้เลือดจะไม่ไปเลี้ยงส่วนปลายและอาจเกิดเนื้อตายได้",
+                causes: "การรูดหนังหุ้มปลายที่มีลักษณะตีบแคบเปิดค้างไว้หลังการทำความสะอาดหรือมีเพศสัมพันธ์",
+                steps: ["ประคบเย็นเบาๆ บริเวณปลายที่บวม (ใช้ผ้าห่อน้ำแข็ง)", "รีบไปโรงพยาบาลทันทีเพื่อให้แพทย์ช่วยรูดกลับอย่างถูกวิธี"],
+                donot: ["ห้ามฝืนดึงกระชากแรงๆ หรือใช้ของมีคม/เข็มเจาะเองเด็ดขาด"],
+                redFlags: ["ปลายองคชาตเปลี่ยนสีเป็นคล้ำ/ม่วง หรือปวดรุนแรง ต้องไปห้องฉุกเฉินทันที"],
+                refs: [{ label: "สมาคมศัลยแพทย์ระบบปัสสาวะแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ภาวะองคชาตแข็งตัวค้าง (Priapism)",
+                genderTag: "male",
+                keywords: ["แข็งตัวค้าง", "แข็งไม่ยอมลง", "priapism", "ปวดจู๋แข็ง"],
+                directAnswer: "ภาวะฉุกเฉินที่พบได้น้อย! หากแข็งตัวนานเกิน 4 ชั่วโมงโดยไม่มีสิ่งกระตุ้นทางเพศ ให้รีบไปห้องฉุกเฉินทันทีเพื่อป้องกันเนื้อเยื่อเสียหายถาวร",
+                genderNote: "ข้อมูลเฉพาะเพศชาย — มักสัมพันธ์กับยาบางชนิด โรคเลือด หรือการบาดเจ็บ",
+                causes: "เลือดคั่งอยู่ในเนื้อเยื่อองคชาตและไม่สามารถไหลเวียนกลับออกได้ตามปกติ",
+                steps: ["ประคบเย็นเบาๆ บริเวณโคนขาหรือฝีเย็บ", "รีบไปโรงพยาบาลทันทีเมื่อแข็งตัวนานเกิน 4 ชั่วโมง"],
+                donot: ["ห้ามรอดูอาการข้ามวันเพราะอาจทำให้เสื่อมสมรรถภาพถาวร"],
+                redFlags: ["แข็งตัวนานเกิน 4 ชั่วโมงร่วมกับอาการปวด ต้องพบแพทย์ฉุกเฉินทันที"],
+                refs: [{ label: "สมาคมศัลยแพทย์ระบบปัสสาวะแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ไส้เลื่อนขาหนีบ / ก้อนที่ถุงอัณฑะ",
+                genderTag: "male",
+                keywords: ["ไส้เลื่อน", "ก้อนที่ขาหนีบ", "ก้อนที่อัณฑะ", "ขาหนีบปูด"],
+                directAnswer: "หากก้อนนิ่มและยุบหายเองเวลานอนให้ไปพบศัลยแพทย์ตามนัด แต่หาก 'ก้อนแข็ง กดไม่เข้า ปวดรุนแรง คลื่นไส้อาเจียน' เป็นภาวะไส้เลื่อนติดคา ต้องไปโรงพยาบาลทันที",
+                genderNote: "พบในเพศชายบ่อยกว่าเพศหญิงมาก",
+                causes: "ลำไส้เคลื่อนผ่านช่องผนังหน้าท้องที่อ่อนแอลงมาที่ขาหนีบหรือถุงอัณฑะ",
+                steps: ["นอนหงายเพื่อช่วยลดแรงดันในช่องท้อง", "หลีกเลี่ยงการยกของหนักหรือเบ่งถ่ายแรงๆ", "ไปพบแพทย์เพื่อประเมินการผ่าตัด"],
+                donot: ["ห้ามบีบหรือกดดันก้อนที่แข็งและเจ็บกลับเข้าไปเองแรงๆ"],
+                redFlags: ["ก้อนแข็ง บวมแดง กดไม่เข้า ปวดมาก คลื่นไส้อาเจียน หรือไม่ผายลม (ต้องผ่าตัดฉุกเฉิน)"],
+                refs: [{ label: "ราชวิทยาลัยศัลยแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "แผล หนอง หรือตุ่มบริเวณอวัยวะเพศ (สงสัย STIs)",
+                genderTag: "both",
+                keywords: ["หนองไหล", "แผลอวัยวะเพศ", "ตุ่มอวัยวะเพศ", "หูด", "หนองใน", "ซิฟิลิส", "เริม", "โรคติดต่อทางเพศสัมพันธ์", "sti"],
+                directAnswer: "งดมีเพศสัมพันธ์ทันที รักษาความสะอาดและเช็ดให้แห้ง ห้ามซื้อยาปฏิชีวนะกินเอง และควรรีบไปตรวจที่โรงพยาบาลหรือคลินิกนิรนามพร้อมพาคู่นอนไปตรวจรักษา",
+                genderNote: "เพศชายมักสังเกตหนองไหลจากท่อปัสสาวะและปัสสาวะแสบขัดได้ชัดเจน | เพศหญิงอาจไม่มีอาการหรือมีตกขาวผิดปกติร่วมด้วย",
+                causes: "การติดเชื้อโรคติดต่อทางเพศสัมพันธ์ เช่น หนองใน ซิฟิลิส เริม หรือหูดหงอนไก่",
+                steps: ["งดมีเพศสัมพันธ์จนกว่าจะตรวจและรักษาหายขาด", "รักษาความสะอาดด้วยน้ำเปล่า ซับให้แห้ง", "พบแพทย์เพื่อตรวจยืนยันเชื้อและรับยาที่ตรงชนิด"],
+                donot: ["ห้ามซื้อยาฆ่าเชื้อ/ยาปฏิชีวนะกินเองเพราะเสี่ยงเชื้อดื้อยา", "ห้ามบีบแกะตุ่มหรือแผล"],
+                redFlags: ["มีไข้สูง ปวดท้องน้อยรุนแรง (ในหญิง) หรือปวดบวมอัณฑะ (ในชาย)"],
+                refs: [{ label: "กรมควบคุมโรค, ศูนย์วิจัยโรคเอดส์ สภากาชาดไทย", url: "" }]
+            },
+            // --- เฉพาะเพศหญิง ---
+            {
+                title: "ปวดประจำเดือน / สงสัยท้องนอกมดลูก",
+                genderTag: "female",
+                keywords: ["ปวดประจำเดือน", "ประจำเดือน", "เมนส์", "ปวดเมนส์", "ท้องนอกมดลูก"],
+                directAnswer: "ปวดประจำเดือนทั่วไปให้ประคบอุ่นที่ท้องน้อย 15–20 นาที แต่หากประจำเดือนขาดและปวดท้องน้อยรุนแรงข้างเดียวร่วมกับหน้ามืด ให้รีบไปโรงพยาบาลทันที (สงสัยท้องนอกมดลูก)",
+                genderNote: "ข้อมูลเฉพาะเพศหญิง — ภาวะตั้งครรภ์นอกมดลูกพบได้น้อยแต่เป็นอันตรายถึงชีวิต",
+                causes: "การบีบตัวของมดลูกช่วงมีประจำเดือน หรือภาวะฉุกเฉินทางนรีเวช",
+                steps: ["กรณีปวดประจำเดือนทั่วไป: ประคบอุ่นบริเวณท้องน้อย พักผ่อน และดื่มน้ำอุ่น", "กรณีสงสัยท้องนอกมดลูก: งดน้ำงดอาหารและรีบไปโรงพยาบาลทันที"],
+                donot: ["ห้ามซื้อยาขับเลือดมากินเอง", "ห้ามละเลยอาการปวดท้องน้อยข้างเดียวร่วมกับหน้ามืด"],
+                redFlags: ["ประจำเดือนขาดแล้วปวดท้องน้อยรุนแรง", "หน้ามืด เป็นลม เลือดออกทางช่องคลอดมากผิดปกติ หรือมีไข้สูง"],
+                refs: [{ label: "ราชวิทยาลัยสูตินรีแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ตกขาวผิดปกติ / คันช่องคลอด",
+                genderTag: "female",
+                keywords: ["ตกขาว", "คันช่องคลอด", "ตกขาวเหม็น", "ตกขาวสีเขียว", "ตกขาวสีเหลือง", "เชื้อราช่องคลอด", "คันจิ๋ม"],
+                directAnswer: "ล้างเฉพาะภายนอกด้วยน้ำสะอาด เช็ดให้แห้ง งดสวนล้างช่องคลอด และพบแพทย์/เภสัชกรเพื่อรับยาที่ตรงเชื้อ",
+                genderNote: "ข้อมูลเฉพาะเพศหญิง",
+                causes: "การติดเชื้อรา แบคทีเรีย หรือพยาธิในช่องคลอด จากความอับชื้นหรือการสวนล้างช่องคลอด",
+                steps: ["ล้างเฉพาะภายนอกด้วยน้ำเปล่าและซับให้แห้ง", "สวมกางเกงในผ้าฝ้ายที่ระบายอากาศดี", "พบแพทย์หรือเภสัชกรเพื่อแยกชนิดเชื้อก่อนใช้ยา"],
+                donot: ["ห้ามสวนล้างช่องคลอดเพราะจะทำลายสมดุลแบคทีเรียดี", "ห้ามซื้อยาเหน็บหรือยาสอดใช้เองซ้ำๆ โดยไม่หาย"],
+                redFlags: ["มีไข้สูง ปวดท้องน้อยรุนแรง", "ตกขาวปนเลือด หรือมีกลิ่นเหม็นรุนแรง"],
+                refs: [{ label: "ราชวิทยาลัยสูตินรีแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "เลือดออกทางช่องคลอดผิดปกติ",
+                genderTag: "female",
+                keywords: ["เลือดออกช่องคลอด", "เลือดออกนอกรอบเดือน", "ตกเลือด", "เลือดออกหลังมีเพศสัมพันธ์", "เลือดออกหลังหมดประจำเดือน"],
+                directAnswer: "หากเลือดออกมากจนต้องเปลี่ยนผ้าอนามัยชุ่มมากกว่า 1 แผ่นต่อชั่วโมง หรือมีอาการหน้ามืดใจสั่น ให้รีบไปโรงพยาบาลทันที",
+                genderNote: "ข้อมูลเฉพาะเพศหญิง",
+                causes: "ความไม่สมดุลของฮอร์โมน การติดเชื้อ เนื้องอกมดลูก หรือภาวะแทรกซ้อนของการตั้งครรภ์",
+                steps: ["จดจำนวนผ้าอนามัยที่ใช้และลักษณะเลือด", "พักผ่อนและดื่มน้ำให้เพียงพอ", "ไปพบสูตินรีแพทย์เพื่อตรวจหาสาเหตุ"],
+                donot: ["ห้ามซื้อยาฮอร์โมนหรือยาหยุดเลือดกินเอง"],
+                redFlags: ["ผ้าอนามัยชุ่ม > 1 แผ่น/ชั่วโมง", "หน้ามืด เป็นลม ซีดลง หรือปวดท้องน้อยรุนแรง"],
+                refs: [{ label: "ราชวิทยาลัยสูตินรีแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ถุงน้ำรังไข่บิดขั้ว / แตก (Ovarian Torsion / Ruptured Cyst)",
+                genderTag: "female",
+                keywords: ["ถุงน้ำรังไข่", "ซีสต์รังไข่แตก", "รังไข่บิดขั้ว", "ปวดท้องน้อยข้างเดียวเฉียบพลัน"],
+                directAnswer: "งดน้ำงดอาหารทันที นอนพักนิ่งๆ และรีบไปโรงพยาบาลฉุกเฉินเพราะอาจต้องได้รับการผ่าตัดหรือดูแลอย่างเร่งด่วน",
+                genderNote: "ข้อมูลเฉพาะเพศหญิง",
+                causes: "ถุงน้ำรังไข่มีขนาดใหญ่จนบิดขั้วขาดเลือด หรือแตกออกในช่องท้อง",
+                steps: ["งดน้ำและงดอาหารทุกชนิดทันที", "รีบเดินทางไปโรงพยาบาลโดยเร็วที่สุด"],
+                donot: ["ห้ามกินยาแก้ปวดเพราะอาจบดบังอาการ", "ห้ามประคบร้อนหรือนวดท้องน้อย"],
+                redFlags: ["ปวดท้องน้อยข้างเดียวรุนแรงเฉียบพลัน คลื่นไส้อาเจียน หน้ามืด หรือมีไข้"],
+                refs: [{ label: "ราชวิทยาลัยสูตินรีแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ต่อมบาร์โธลินอักเสบ / ฝีที่ปากช่องคลอด",
+                genderTag: "female",
+                keywords: ["บาร์โธลิน", "ฝีที่ปากช่องคลอด", "ตุ่มเจ็บที่ช่องคลอด", "ก้อนปากช่องคลอด", "บวมปากช่องคลอด"],
+                directAnswer: "แช่ก้นในน้ำอุ่น (Sitz Bath) ครั้งละ 10–15 นาที วันละ 3–4 ครั้ง เพื่อช่วยลดปวดและให้ท่อระบายเปิด และพบแพทย์เพื่อรับการรักษา (ห้ามบีบเอง)",
+                genderNote: "ข้อมูลเฉพาะเพศหญิง",
+                causes: "การอุดตันและติดเชื้อแบคทีเรียที่ต่อมสร้างน้ำหล่อลื่นบริเวณปากช่องคลอด",
+                steps: ["แช่ก้นในน้ำอุ่นสะอาด 10–15 นาที วันละ 3–4 ครั้ง", "รักษาความสะอาดและสวมเสื้อผ้าหลวมๆ", "พบแพทย์หากก้อนโตหรือเจ็บมาก"],
+                donot: ["ห้ามบีบหรือใช้เข็มเจาะฝีเองเด็ดขาดเพราะเสี่ยงติดเชื้อลุกลาม"],
+                redFlags: ["มีไข้สูง หนาวสั่น", "ก้อนบวมแดงร้อนลามกว้างและปวดจนเดินหรือนั่งไม่ได้"],
+                refs: [{ label: "ราชวิทยาลัยสูตินรีแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "อาการเตือนอันตรายขณะตั้งครรภ์",
+                genderTag: "female",
+                keywords: ["คนท้อง", "ตั้งครรภ์", "น้ำเดิน", "ลูกดิ้นน้อย", "ท้องแข็ง", "เลือดออกตอนท้อง"],
+                directAnswer: "หากมีเลือดออกทางช่องคลอด น้ำใสๆ ไหล (น้ำเดิน) ปวดท้องน้อยรุนแรง ท้องแข็งถี่ หรือลูกดิ้นน้อยลง ให้รีบไปโรงพยาบาลที่ฝากครรภ์ทันที",
+                genderNote: "ข้อมูลเฉพาะหญิงตั้งครรภ์",
+                causes: "ภาวะแทรกซ้อนทางสูติกรรม เช่น ภาวะครรภ์เป็นพิษ รกเกาะต่ำ รกลอกตัวก่อนกำหนด หรือการคลอดก่อนกำหนด",
+                steps: ["นอนตะแคงซ้ายพักชั่วคราวระหว่างรอเดินทาง", "ติดต่อห้องคลอด/โรงพยาบาลที่ฝากครรภ์พร้อมนำสมุดฝากครรภ์ไปด้วย"],
+                donot: ["ห้ามรอดูอาการข้ามคืนเมื่อมีเลือดออก น้ำเดิน หรือลูกดิ้นน้อยลง"],
+                redFlags: ["ปวดศีรษะรุนแรง ตาพร่ามัว บวมมาก (สงสัยครรภ์เป็นพิษ)", "มีเลือดออก น้ำเดิน หรือลูกดิ้นน้อยกว่า 10 ครั้งใน 12 ชม."],
+                refs: [{ label: "ราชวิทยาลัยสูตินรีแพทย์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "เต้านมอักเสบ / คลำพบก้อนที่เต้านม",
+                genderTag: "female",
+                keywords: ["เต้านม", "ก้อนที่เต้านม", "เจ็บเต้านม", "นมคัด"],
+                directAnswer: "หากมีไข้ บวมแดงร้อนจากการอักเสบ (เช่น ช่วงให้นมบุตร) ให้ประคบอุ่นก่อนให้นมและประคบเย็นหลังให้นม แต่หากคลำพบก้อนแข็งไม่เจ็บควรไปพบแพทย์ตรวจเพิ่มเติม",
+                genderNote: "พบในเพศหญิงเป็นหลัก (เพศชายสามารถพบก้อนที่เต้านมได้แต่โอกาสเกิดน้อยมาก หากพบควรพบแพทย์เช่นเดียวกัน)",
+                causes: "ท่อน้ำนมอุดตัน เต้านมอักเสบ หรือความเปลี่ยนแปลงของเนื้อเยื่อเต้านม",
+                steps: ["สังเกตขนาดและลักษณะของก้อนหรือรอยแดง", "หากปวดบวมจากการให้นมให้ประคบเย็นบรรเทาอาการและพบแพทย์"],
+                donot: ["ห้ามบีบเค้นก้อนที่เต้านมแรงๆ"],
+                redFlags: ["ก้อนแข็งติดผิวหนัง ผิวบุ๋มคล้ายเปลือกส้ม หัวนมมีเลือดหรือน้ำเหลืองซึม หรือมีไข้สูง"],
+                refs: [{ label: "สถาบันมะเร็งแห่งชาติ กรมการแพทย์", url: "" }]
+            },
+            {
+                title: "ปัสสาวะแสบขัด / นิ่ว / ต่อมลูกหมาก",
+                genderTag: "both",
+                keywords: ["ปัสสาวะ", "แสบขัด", "ฉี่", "เยี่ยว", "กระเพาะปัสสาวะ", "นิ่ว", "ต่อมลูกหมาก", "ปัสสาวะไม่ออก", "ฉี่ไม่ออก", "ฉี่แสบ"],
+                directAnswer: "ดื่มน้ำสะอาดวันละ 2–2.5 ลิตร และไม่กลั้นปัสสาวะ หากปัสสาวะไม่ออกเลยหรือมีไข้สูงปวดบั้นเอวให้ไปโรงพยาบาลทันที",
+                genderNote: "เพศหญิงพบกระเพาะปัสสาวะอักเสบได้บ่อยกว่าเพราะท่อปัสสาวะสั้น | เพศชายสูงอายุหากปัสสาวะไม่พุ่งหรือไม่ออก มักสัมพันธ์กับต่อมลูกหมากโต",
+                causes: "การกลั้นปัสสาวะ ดื่มน้ำน้อย การติดเชื้อทางเดินปัสสาวะ นิ่ว หรือต่อมลูกหมากโต",
+                steps: ["ดื่มน้ำสะอาดมากๆ เพื่อช่วยชะล้างเชื้อโรค", "ไม่กลั้นปัสสาวะเป็นเวลานาน", "พบแพทย์เพื่อตรวจปัสสาวะและรับยาที่เหมาะสม"],
+                donot: ["ห้ามซื้อยาปฏิชีวนะกินเองโดยไม่ปรึกษาแพทย์/เภสัชกร"],
+                redFlags: ["ปวดบั้นเอวรุนแรงร่วมกับไข้สูงหนาวสั่น (สงสัยกรวยไตอักเสบ)", "ปัสสาวะเป็นเลือดสด หรือปัสสาวะไม่ออกเลย"],
+                refs: [{ label: "สมาคมศัลยแพทย์ระบบปัสสาวะแห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "กระดูกหัก / ข้อเคลื่อน (Fracture / Dislocation)",
+                genderTag: "both",
+                keywords: ["กระดูกหัก", "แขนหัก", "ขาหัก", "ข้อเคลื่อน", "ข้อหลุด", "ผิดรูป", "กระดูกคอ", "ตกจากที่สูง"],
+                directAnswer: "ห้ามเคลื่อนย้ายหรือดึงข้อต่อให้เข้าที่เอง! ให้อยู่นิ่งๆ ใช้ไม้หรือกระดาษแข็งดามชั่วคราวเหนือ-ใต้จุดหัก และโทร 1669 หากสงสัยกระดูกคอ/สันหลังหักหรือมีแผลเปิด",
+                causes: "แรงกระแทกรุนแรงจากการล้ม อุบัติเหตุจราจร หรือการเล่นกีฬา",
+                steps: ["ให้อยู่นิ่งๆ เพื่อลดการเคลื่อนไหวของกระดูก", "ประคบเย็นด้วยผ้าห่อน้ำแข็งลดบวม", "ดามชั่วคราวให้คลุมข้อต่อเหนือและใต้จุดที่หักอย่างเบามือ"],
+                donot: ["ห้ามดึงหรือพยายามจัดกระดูก/ข้อที่หลุดให้เข้าที่เอง", "ห้ามเคลื่อนย้ายผู้ป่วยที่สงสัยกระดูกคอหรือสันหลังหัก"],
+                redFlags: ["อวัยวะผิดรูป กระดูกทิ่มทะลุผิวหนัง", "ปลายนิ้วซีด เย็น หรือชา (ขาดเลือด)"],
+                refs: [{ label: "ราชวิทยาลัยแพทย์ออร์โธปิดิกส์แห่งประเทศไทย", url: "" }]
+            },
+            {
+                title: "ข้อเท้าพลิก / กล้ามเนื้อเคล็ดขัดยอก (Ankle Sprain / Muscle Strain)",
+                genderTag: "both",
+                keywords: ["ข้อเท้าพลิก", "พลิก", "แพลง", "เคล็ด", "ขัดยอก", "ประคบ", "rice", "เท้าพลิก", "ข้อเท้าบวม"],
+                directAnswer: "ใช้หลักการ R.I.C.E. โดยช่วง 24–48 ชั่วโมงแรกต้อง 'ประคบเย็น' ครั้งละ 15–20 นาที ห้ามประคบร้อนและห้ามนวดคลึงเด็ดขาด",
+                causes: "ปวด บวม แดง ร้อน บริเวณข้อต่อหรือกล้ามเนื้อหลังเกิดอุบัติเหตุหรือออกกำลังกาย",
+                steps: ["พักการใช้งาน (Rest)", "ประคบเย็น ครั้งละ 15–20 นาที ในช่วง 24–48 ชั่วโมงแรก (Ice)", "พันผ้ายืดพยุง (Compression)", "ยกส่วนที่บาดเจ็บให้สูง (Elevation)"],
+                donot: ["ห้ามประคบร้อน ในช่วง 48 ชั่วโมงแรก", "ห้ามนวดคลึง ในช่วง 48 ชั่วโมงแรก"],
+                redFlags: ["ไม่สามารถลงน้ำหนักก้าวเดินได้เลย", "ข้อเท้าผิดรูป บวมช้ำเขียวรวดเร็ว หรือไม่ดีขึ้นหลัง 3 วัน"],
+                refs: [{ label: "วิทยาลัยวิทยาศาสตร์และเทคโนโลยีการกีฬา ม.มหิดล, สภากาชาดไทย", url: "" }]
+            },
+            {
+                title: "แผลไฟไหม้ / น้ำร้อนลวก (Thermal Burns)",
+                genderTag: "both",
+                keywords: ["ไฟไหม้", "น้ำร้อนลวก", "ลวก", "พอง", "burn", "โดนน้ำร้อน", "โดนเตารีด", "ท่อไอเสีย"],
+                directAnswer: "เปิดน้ำสะอาดอุณหภูมิปกติไหลผ่านแผลนาน 10–20 นาที ปิดด้วยผ้าก๊อซสะอาด ห้ามทายาสีฟัน/น้ำปลา/น้ำมัน และห้ามเจาะตุ่มน้ำพองเอง",
+                causes: "ผิวหนังได้รับความร้อน ทำให้ผิวหนังแดง แสบร้อน หรือมีตุ่มพองใส",
+                steps: ["เปิดน้ำสะอาดอุณหภูมิปกติไหลผ่านแผลนาน 10–20 นาที", "ถอดเครื่องประดับหรือเสื้อผ้าที่รัดแน่นออกอย่างเบามือ", "ปิดแผลด้วยผ้าก๊อซสะอาดที่ไม่เป็นขุย"],
+                donot: ["ห้ามทายาสีฟัน น้ำปลา น้ำมัน หรือครีมใดๆ ลงบนแผลสด", "ห้ามเจาะตุ่มน้ำพองเองเพราะเสี่ยงติดเชื้อรุนแรง"],
+                redFlags: ["แผลพองขนาดใหญ่กว่าฝ่ามือ ผิวหนังไหม้เป็นสีขาวซีดหรือดำคล้ำ", "แผลเกิดรอบนิ้ว ข้อพับ หรือใบหน้า"],
+                refs: [{ label: "สถาบันการแพทย์ฉุกเฉินแห่งชาติ (สพฉ. 1669)", url: "" }]
+            },
+            {
+                title: "สุนัข / แมว / ค้างคาว กัด (เสี่ยงพิษสุนัขบ้า)",
+                genderTag: "both",
+                keywords: ["หมากัด", "สุนัขกัด", "แมวกัด", "แมวข่วน", "ค้างคาวกัด", "หมา", "แมว", "พิษสุนัขบ้า"],
+                directAnswer: "ล้างแผลด้วย 'น้ำสะอาดและสบู่' ไหลผ่านนานอย่างน้อย 15 นาที ทายาฆ่าเชื้อ (เบตาดีน) และไปโรงพยาบาลเพื่อประเมินการฉีดวัคซีนพิษสุนัขบ้าและบาดทะยัก",
+                causes: "บาดแผลถูกกัดหรือข่วนจากสัตว์เลี้ยงลูกด้วยนม เสี่ยงต่อการติดเชื้อแบคทีเรียและโรคพิษสุนัขบ้า",
+                steps: ["ล้างแผลทันทีด้วยน้ำสะอาดและฟอกสบู่นานอย่างน้อย 15 นาที", "เช็ดให้แห้งและทายาฆ่าเชื้อ (เช่น เบตาดีน)", "รีบไปโรงพยาบาลเพื่อรับวัคซีนป้องกันพิษสุนัขบ้าและบาดทะยัก"],
+                donot: ["ห้ามเย็บปิดแผลเองหรือใช้สมุนไพรพอกแผล"],
+                redFlags: ["แผลลึก เลือดออกมาก หรือถูกกัดบริเวณใบหน้า ศีรษะ คอ หรือมือ"],
+                refs: [{ label: "กรมควบคุมโรค, สถานเสาวภา สภากาชาดไทย", url: "" }]
+            },
+            {
+                title: "สัมผัสแมงกะพรุน / พิษสัตว์ทะเล",
+                genderTag: "both",
+                keywords: ["แมงกะพรุน", "แมงกะพรุนกล่อง", "โดนแมงกะพรุน", "หนวดแมงกะพรุน"],
+                directAnswer: "ราดด้วย 'น้ำส้มสายชู' ต่อเนื่องอย่างน้อย 30 วินาทีเพื่อยับยั้งเข็มพิษ! (ห้ามใช้น้ำจืดราด และห้ามขัดถูบริเวณที่โดนเด็ดขาด)",
+                causes: "เข็มพิษของแมงกะพรุนฝังบนผิวหนัง ทำให้แสบร้อนรุนแรงหรือเกิดภาวะช็อกได้ในกรณีแมงกะพรุนกล่อง",
+                steps: ["รีบนำผู้บาดเจ็บขึ้นจากน้ำ", "ราดด้วยน้ำส้มสายชูบ้าน (4–5%) ต่อเนื่องอย่างน้อย 30 วินาที", "โทร 1669 ทันทีหากมีอาการแน่นหน้าอกหรือหมดสติ"],
+                donot: ["ห้ามใช้น้ำจืด แอลกอฮอล์ หรือปัสสาวะราดแผล", "ห้ามใช้ทรายหรือผ้าขัดถูแผล"],
+                redFlags: ["ปวดแสบปวดร้อนรุนแรง หายใจลำบาก ใจสั่น หรือหมดสติ (โทร 1669 ทันที)"],
+                refs: [{ label: "กรมทรัพยากรทางทะเลและชายฝั่ง, กรมการแพทย์", url: "" }]
+            },
+            {
+                title: "งูกัด (Snake Bite)",
+                genderTag: "both",
+                keywords: ["งูกัด", "งู", "อสรพิษ", "โดนงูกัด"],
+                directAnswer: "รีบพาไปโรงพยาบาลโดยเร็วที่สุด เคลื่อนไหวอวัยวะที่ถูกกัดให้น้อยที่สุด ใช้ผ้าพันดามหลวมๆ (ห้ามขันชะเนาะและห้ามใช้ปากดูดพิษเด็ดขาด)",
+                causes: "ถูกงูพิษหรือไม่มีพิษกัด เสี่ยงต่อภาวะพิษต่อระบบประสาทหรือระบบเลือด",
+                steps: ["ตั้งสติ เคลื่อนไหวส่วนที่ถูกกัดให้น้อยที่สุด และวางต่ำกว่าระดับหัวใจ", "ล้างแผลด้วยน้ำสะอาดและสบู่เบาๆ", "ถ่ายรูปงู (หากปลอดภัย) แล้วรีบนำส่งโรงพยาบาลทันที"],
+                donot: ["ห้ามขันชะเนาะเด็ดขาด", "ห้ามกรีดแผล ห้ามใช้ปากดูดพิษ และห้ามประคบน้ำแข็ง"],
+                redFlags: ["หนังตาตก พูดไม่ชัด หายใจลำบาก หรือเลือดออกตามไรฟัน/แผลไม่หยุด"],
+                refs: [{ label: "สถานเสาวภา สภากาชาดไทย", url: "" }]
+            },
+            {
+                title: "ผึ้ง / ต่อ / แตน ต่อย",
+                genderTag: "both",
+                keywords: ["ผึ้ง", "ต่อ", "แตน", "แมลงต่อย", "เหล็กใน", "โดนต่อย"],
+                directAnswer: "เขี่ยเหล็กในออกด้วยขอบบัตรแข็ง (ห้ามใช้แหนบบีบ) ล้างด้วยน้ำสบู่ และประคบเย็น 15 นาที หากหน้าบวม หายใจไม่ออกให้โทร 1669",
+                causes: "เหล็กในและพิษจากแมลงทำให้ปวด บวม แดง เฉพาะที่ หรือแพ้รุนแรง",
+                steps: ["ใช้ขอบบัตรแข็งเขี่ยเหล็กในออกตามแนวขนานผิว", "ล้างด้วยน้ำสะอาดและสบู่", "ประคบเย็น 15 นาทีเพื่อลดบวม"],
+                donot: ["ห้ามใช้แหนบหรือนิ้วบีบถุงพิษที่เหล็กใน"],
+                redFlags: ["ลมพิษทั้งตัว ปาก/ตาบวม หายใจมีเสียงวี้ด (โทร 1669 ทันที)"],
+                refs: [{ label: "สภากาชาดไทย", url: "" }]
+            },
+            {
+                title: "ถูกไฟฟ้าดูด (Electric Shock)",
+                genderTag: "both",
+                keywords: ["ไฟดูด", "ไฟฟ้าดูด", "ช็อต", "ไฟช็อต"],
+                directAnswer: "ตัดสวิตช์/เบรกเกอร์ไฟก่อนเสมอ! ห้ามสัมผัสตัวผู้ป่วยด้วยมือเปล่าขณะยังมีกระแสไฟ แล้วโทร 1669 ทันที",
+                causes: "กระแสไฟฟ้าไหลผ่านร่างกาย ทำให้เกิดแผลไหม้ภายในหรือหัวใจหยุดเต้นได้",
+                steps: ["รีบตัดแหล่งจ่ายไฟ หรือใช้วัสดุไม่นำไฟฟ้า (ไม้แห้ง/ยาง) เขี่ยสายไฟออก", "ตรวจสอบการหายใจและชีพจร โทร 1669 ทันที", "ทำ CPR หากไม่หายใจ"],
+                donot: ["ห้ามสัมผัสตัวผู้ป่วยด้วยมือเปล่าขณะยังสัมผัสแหล่งจ่ายไฟ"],
+                redFlags: ["หมดสติ ไม่หายใจ มีแผลไหม้ หรือใจสั่นหลังไฟดูด ต้องไปโรงพยาบาลเพื่อตรวจคลื่นหัวใจทุกกรณี"],
+                refs: [{ label: "สถาบันการแพทย์ฉุกเฉินแห่งชาติ (สพฉ. 1669)", url: "" }]
+            },
+            {
+                title: "แผลมีดบาด / ถลอกเลือดออก",
+                genderTag: "both",
+                keywords: ["แผล", "มีดบาด", "ถลอก", "เลือดออก", "บาดแผล", "โดนบาด"],
+                directAnswer: "ใช้ผ้าสะอาดกดปากแผลแน่นๆ 5–10 นาที ยกส่วนที่มีแผลสูงกว่าระดับหัวใจ ล้างด้วยน้ำเกลือและปิดแผลด้วยผ้าก๊อซสะอาด",
+                causes: "การฉีกขาดของผิวหนังและหลอดเลือดฝอย",
+                steps: ["กดปากแผลแน่นๆ 5–10 นาที", "ยกส่วนที่บาดเจ็บสูงกว่าระดับหัวใจ", "ล้างด้วยน้ำเกลือและปิดแผลให้สะอาด"],
+                donot: ["ห้ามโรยผงยาสมุนไพร แป้ง หรือผงกาแฟลงบนแผลสด"],
+                redFlags: ["แผลลึก ปากแผลอ้ากว้าง", "เลือดพุ่งเป็นจังหวะ หรือไม่หยุดไหลใน 15 นาที"],
+                refs: [{ label: "สภากาชาดไทย", url: "" }]
+            },
+            {
+                title: "ตะคริวกล้ามเนื้อ",
+                genderTag: "both",
+                keywords: ["ตะคริว", "น่อง", "เกร็ง", "เป็นตะคริว"],
+                directAnswer: "เหยียดเข่าตรงและกระดกปลายเท้าเข้าหาลำตัวช้าๆ 15–30 วินาที นวดคลึงเบาๆ ในทิศทางเดียว แล้วดื่มน้ำเปล่าหรือเกลือแร่",
+                causes: "กล้ามเนื้อหดเกร็งเฉียบพลันจากภาวะขาดน้ำหรือกล้ามเนื้อล้า",
+                steps: ["ยืดเหยียดกล้ามเนื้อช้าๆ 15–30 วินาที", "นวดคลึงเบาๆ", "ดื่มน้ำเปล่าหรือเกลือแร่"],
+                donot: ["ห้ามกระตุกหรือกระชากกล้ามเนื้อแรงๆ"],
+                redFlags: ["เป็นตะคริวบ่อยโดยไม่ทราบสาเหตุ", "ขาบวมแดงร้อนข้างเดียว"],
+                refs: []
+            }
+        ];
 
-        function detectQuestionIntent(query) {
-            const q = query.toLowerCase();
-            if (q.includes('ประคบ') || q.includes('ร้อน') || q.includes('เย็น') || q.includes('น้ำแข็ง')) return 'compress';
-            if (q.includes('ยา') || q.includes('กินอะไร') || q.includes('ทายา') || q.includes('พารา') || q.includes('หยอด')) return 'medication';
-            if (q.includes('ห้าม') || q.includes('ได้ไหม') || q.includes('เงยหน้า') || q.includes('ข้าวเหนียว') || q.includes('เจาะ')) return 'contraindication';
-            if (q.includes('อันตราย') || q.includes('หาหมอ') || q.includes('โรงพยาบาล') || q.includes('ฉุกเฉิน')) return 'danger';
-            return 'general';
+        let currentGender = 'male', currentRegion = 'head', currentSeverity = 'mild';
+        let pendingOriginalQuery = '', toastTimer = null;
+        document.getElementById('db-count-badge').textContent = `${globalKnowledgeBase.length} หัวข้อ`;
+
+        function showAutoSwitchToast(gender) {
+            const toast = document.getElementById('auto-switch-toast');
+            if (!toast) return;
+            toast.textContent = gender === 'female' ? 'สลับเป็นโมเดลผู้หญิงอัตโนมัติ (เฉพาะเพศหญิง)' : 'สลับเป็นโมเดลผู้ชายอัตโนมัติ (เฉพาะเพศชาย)';
+            toast.className = `absolute top-14 left-1/2 -translate-x-1/2 ${gender === 'female' ? 'bg-pink-600/95' : 'bg-sky-600/95'} text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg pointer-events-none whitespace-nowrap`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.classList.add('hidden'); }, 3000);
         }
 
-        function findBestClinicalMatch(query) {
-            const q = query.trim().toLowerCase();
-            let bestMatch = { mainKey: currentMainCat, subKey: currentSubOrgan, rule: null, score: 0 };
-
-            const organHints = {
-                brain: ['หัว', 'สมอง', 'ไมเกรน', 'เวียนหัว', 'เป็นลม', 'แดด', 'กระแทก'],
-                eyes: ['ตา', 'ฝุ่น', 'สารเคมี', 'ตาแดง'],
-                ears: ['หู', 'แมลง', 'หูอื้อ'],
-                nose: ['จมูก', 'เลือดกำเดา', 'กำเดา', 'คัดจมูก', 'น้ำมูก'],
-                mouth: ['คอ', 'ปาก', 'ฟัน', 'ก้าง', 'ร้อนใน', 'กลืน'],
-                chest_heart: ['อก', 'หน้าอก', 'หัวใจ', 'ใจสั่น', 'ลิ้นปี่', 'กรดไหลย้อน'],
-                lungs: ['ปอด', 'หายใจ', 'สำลัก', 'ไอ', 'หอบ'],
-                upper_back: ['บ่า', 'ไหล่', 'สะบัก', 'ออฟฟิศซินโดรม'],
-                stomach: ['ท้อง', 'กระเพาะ', 'ลำไส้', 'ท้องเสีย', 'ถ่าย', 'อาเจียน', 'ไส้ติ่ง', 'ด้านขวา'],
-                pelvic_gender: ['ประจำเดือน', 'ท้องน้อย', 'ปัสสาวะ', 'อัณฑะ', 'ขาหนีบ', 'ช่องคลอด'],
-                lower_back: ['เอว', 'หลัง', 'ยกของ'],
-                arm_elbow: ['แขน', 'ศอก', 'มีดบาด', 'แผล', 'เลือดออก'],
-                hand_wrist: ['มือ', 'นิ้ว', 'ข้อมือ', 'ลวก', 'น้ำร้อน', 'ไฟไหม้'],
-                thigh_knee: ['เข่า', 'ต้นขา', 'น่อง', 'ตะคริว'],
-                ankle_foot: ['ข้อเท้า', 'เท้า', 'ส้นเท้า', 'พลิก', 'แพลง', 'รองช้ำ']
+        function setSeverity(level) {
+            currentSeverity = level;
+            const styles = {
+                mild:     'py-1.5 px-2 rounded-lg text-xs font-bold border border-teal-600 bg-teal-50 text-teal-800 transition',
+                moderate: 'py-1.5 px-2 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 transition',
+                severe:   'py-1.5 px-2 rounded-lg text-xs font-bold border border-rose-500 bg-rose-50 text-rose-800 transition',
+                idle:     'py-1.5 px-2 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition'
             };
-
-            Object.keys(bodyData).forEach(mKey => {
-                const mainObj = bodyData[mKey];
-                Object.keys(mainObj.subOrgans).forEach(sKey => {
-                    const subObj = mainObj.subOrgans[sKey];
-                    let baseScore = 0;
-
-                    if (q.includes(subObj.name.toLowerCase())) baseScore += 4;
-                    subObj.common.forEach(c => { if (q.includes(c.toLowerCase())) baseScore += 5; });
-                    subObj.quickTags.forEach(t => { if (q.includes(t.toLowerCase())) baseScore += 5; });
-                    (organHints[sKey] || []).forEach(h => { if (q.includes(h)) baseScore += 3; });
-
-                    let matchedRule = null;
-                    let ruleScore = 0;
-                    subObj.rules.forEach(r => {
-                        let rScore = 0;
-                        r.keywords.forEach(kw => { if (q.includes(kw.toLowerCase())) rScore += 6; });
-                        if (rScore > ruleScore) { ruleScore = rScore; matchedRule = r; }
-                    });
-
-                    const totalScore = baseScore + ruleScore;
-                    if (totalScore > bestMatch.score) {
-                        bestMatch = { mainKey: mKey, subKey: sKey, rule: matchedRule, score: totalScore };
-                    }
-                });
-            });
-            return bestMatch;
-        }
-
-        function generateDirectAnswer(query) {
-            const match = findBestClinicalMatch(query);
-            const intent = detectQuestionIntent(query);
-
-            if (match.score > 0 && (match.mainKey !== currentMainCat || match.subKey !== currentSubOrgan)) {
-                selectMainCategory(match.mainKey, match.subKey, true);
-            }
-
-            const organ = bodyData[match.mainKey].subOrgans[match.subKey];
-            const advice = match.rule || organ.defaultAdvice;
-
-            let directText = '';
-            let badgeLabel = 'แนวทางปฐมพยาบาลเบื้องต้น';
-
-            if (intent === 'compress') {
-                badgeLabel = 'คำแนะนำการประคบร้อน / เย็น';
-                directText = advice.directCompress || advice.steps[0];
-            } else if (intent === 'medication') {
-                badgeLabel = 'คำแนะนำการใช้ยาเบื้องต้น';
-                directText = advice.directMeds || advice.steps.join(' ');
-            } else if (intent === 'contraindication') {
-                badgeLabel = 'ข้อห้ามปฏิบัติสำคัญ';
-                directText = `${advice.donot} — แนวทางที่ถูกต้องคือ: ${advice.steps[0]}`;
-            } else if (intent === 'danger') {
-                badgeLabel = 'การประเมินความเสี่ยงอันตราย';
-                directText = advice.directDanger || advice.doctor;
-            } else {
-                badgeLabel = `สรุปวิธีดูแล: ${organ.name}`;
-                directText = `${advice.directCompress || advice.steps[0]} (ข้อควรระวัง: ${advice.donot})`;
-            }
-
-            return { organName: organ.name, mainCatName: bodyData[match.mainKey].name, badgeLabel, directText, advice };
-        }
-
-        function askSampleQuestion(qText) {
-            const input = document.getElementById('qa-chat-input');
-            input.value = qText;
-            processChatQuestion(qText);
-            input.value = '';
-        }
-
-        function handleChatSubmit(e) {
-            e.preventDefault();
-            const input = document.getElementById('qa-chat-input');
-            const qText = input.value.trim();
-            if (!qText) return;
-            processChatQuestion(qText);
-            input.value = '';
-        }
-
-        function processChatQuestion(qText) {
-            const chatBox = document.getElementById('qa-chat-messages');
-
-            const userBubble = document.createElement('div');
-            userBubble.className = 'flex justify-end';
-            userBubble.innerHTML = `<div class="bg-teal-700 text-white rounded-2xl rounded-tr-xs px-4 py-2.5 max-w-[85%] text-xs sm:text-sm shadow-2xs">${escapeHtml(qText)}</div>`;
-            chatBox.appendChild(userBubble);
-
-            const res = generateDirectAnswer(qText);
-
-            const botBubble = document.createElement('div');
-            botBubble.className = 'bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2';
-            botBubble.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <div class="flex items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">${res.badgeLabel}</span>
-                        <span class="text-[11px] font-semibold text-teal-700">📍 ${res.mainCatName} &rsaquo; ${res.organName}</span>
-                    </div>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">${res.directText}</p>
-                <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span class="text-rose-700 font-semibold">⚠️ ${res.advice.donot}</span>
-                    <button type="button" onclick="fillAndEvaluateFromChat('${escapeHtml(qText)}')" class="text-teal-700 hover:text-teal-900 font-bold underline shrink-0">ออกใบสรุปผลเต็ม &rarr;</button>
-                </div>
-            `;
-            chatBox.appendChild(botBubble);
-            chatBox.scrollTop = chatBox.scrollHeight;
-            document.getElementById('symptom-input').value = qText;
-        }
-
-        function fillAndEvaluateFromChat(qText) {
-            document.getElementById('symptom-input').value = qText;
-            evaluateSymptoms(qText);
-        }
-
-        function clearChatHistory() {
-            document.getElementById('qa-chat-messages').innerHTML = `
-                <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800">MediCare Assistant</span>
-                        <span class="text-[11px] text-slate-400">เริ่มการสนทนาใหม่</span>
-                    </div>
-                    <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">พิมพ์คำถามเกี่ยวกับอาการหรือวิธีปฐมพยาบาลได้เลยครับ ระบบจะตอบตรงประเด็นและชี้ตำแหน่งบนโมเดล 3D ให้อัตโนมัติ</p>
-                </div>
-            `;
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        // Three.js 3D Engine
-        let scene, camera, renderer, controls, pictogramGroup;
-        let partMeshes = {}, interactiveObjects = [];
-        let raycaster = null, mouse = null, hoveredCategory = null;
-        let isWireframe = false, autoRotate = true;
-        let pointerDownPos = { x: 0, y: 0 };
-
-        const GENDER_PALETTE = {
-            male: { base: 0x38bdf8, hover: 0x7dd3fc, active: 0x0284c7, emissive: 0x0369a1 },
-            female: { base: 0xf472b6, hover: 0xf9a8d4, active: 0xdb2777, emissive: 0xbe185d }
-        };
-
-        function init3D() {
-            const container = document.getElementById('canvas-3d-container');
-            if (!container || typeof THREE === 'undefined') return;
-
-            try {
-                raycaster = new THREE.Raycaster();
-                mouse = new THREE.Vector2();
-                scene = new THREE.Scene();
-
-                camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.1, 100);
-                camera.position.set(0, 0.1, 4.8);
-
-                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-                renderer.setSize(container.clientWidth, container.clientHeight);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                container.appendChild(renderer.domElement);
-
-                if (typeof THREE.OrbitControls !== 'undefined') {
-                    controls = new THREE.OrbitControls(camera, renderer.domElement);
-                    controls.enableDamping = true;
-                    controls.dampingFactor = 0.06;
-                    controls.enablePan = false;
-                    controls.minDistance = 2.4;
-                    controls.maxDistance = 7.0;
-                    controls.autoRotate = autoRotate;
-                    controls.autoRotateSpeed = 1.5;
-                }
-
-                scene.add(new THREE.AmbientLight(0xffffff, 0.78));
-                const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
-                keyLight.position.set(3, 5, 4);
-                scene.add(keyLight);
-
-                const rimLight = new THREE.DirectionalLight(0xe2e8f0, 0.45);
-                rimLight.position.set(-4, 2, -3);
-                scene.add(rimLight);
-
-                const gridHelper = new THREE.PolarGridHelper(1.1, 16, 4, 64, 0x64748b, 0x334155);
-                gridHelper.position.y = -1.55;
-                scene.add(gridHelper);
-
-                buildPictogramModel(currentGender);
-
-                renderer.domElement.addEventListener('pointermove', onPointerMove);
-                renderer.domElement.addEventListener('pointerdown', (e) => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
-                renderer.domElement.addEventListener('pointerup', onPointerUp);
-                window.addEventListener('resize', onWindowResize);
-
-                animate3D();
-            } catch (e) {
-                container.innerHTML = `<div class="h-full flex items-center justify-center text-slate-300 text-xs p-4 text-center">กรุณาเลือกตำแหน่งอวัยวะจากปุ่มด้านล่าง</div>`;
-            }
-        }
-
-        function addPictogramPart(geometry, catKey, pos, rot = [0, 0, 0]) {
-            const palette = GENDER_PALETTE[currentGender];
-            const isSelected = catKey === currentMainCat;
-            const mat = new THREE.MeshStandardMaterial({
-                color: isSelected ? palette.active : palette.base,
-                emissive: isSelected ? palette.emissive : 0x000000,
-                emissiveIntensity: isSelected ? 0.45 : 0,
-                roughness: 0.32,
-                metalness: 0.08,
-                wireframe: isWireframe
-            });
-            const mesh = new THREE.Mesh(geometry, mat);
-            mesh.position.set(pos[0], pos[1], pos[2]);
-            mesh.rotation.set(rot[0], rot[1], rot[2]);
-            mesh.userData = { category: catKey };
-
-            pictogramGroup.add(mesh);
-            if (!partMeshes[catKey]) partMeshes[catKey] = [];
-            partMeshes[catKey].push(mesh);
-            interactiveObjects.push(mesh);
-            return mesh;
-        }
-
-        function addSmoothLimb(radius, length, catKey, pos, rot = [0, 0, 0]) {
-            const pts = [];
-            const half = length / 2;
-            const steps = 12;
-            for (let i = 0; i <= steps; i++) {
-                const angle = (i / steps) * (Math.PI / 2);
-                pts.push(new THREE.Vector2(Math.sin(angle) * radius, -half - Math.cos(angle) * radius));
-            }
-            for (let i = 0; i <= steps; i++) {
-                const angle = (i / steps) * (Math.PI / 2);
-                pts.push(new THREE.Vector2(Math.cos(angle) * radius, half + Math.sin(angle) * radius));
-            }
-            return addPictogramPart(new THREE.LatheGeometry(pts, 28), catKey, pos, rot);
-        }
-
-        function buildPictogramModel(gender) {
-            if (!scene) return;
-            if (pictogramGroup) scene.remove(pictogramGroup);
-            pictogramGroup = new THREE.Group();
-            scene.add(pictogramGroup);
-
-            partMeshes = {};
-            interactiveObjects = [];
-            const isFemale = gender === 'female';
-
-            addPictogramPart(new THREE.SphereGeometry(0.26, 36, 36), 'head', [0, 1.22, 0]);
-
-            const chestGeo = new THREE.CylinderGeometry(isFemale ? 0.25 : 0.29, isFemale ? 0.21 : 0.26, 0.44, 32);
-            chestGeo.scale(1.0, 1, 0.68);
-            addPictogramPart(chestGeo, 'upper_torso', [0, 0.66, 0]);
-
-            const shoulderCap = new THREE.SphereGeometry(isFemale ? 0.25 : 0.29, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
-            shoulderCap.scale(1.0, 0.45, 0.68);
-            addPictogramPart(shoulderCap, 'upper_torso', [0, 0.88, 0]);
-
-            if (isFemale) {
-                const skirtGeo = new THREE.CylinderGeometry(0.21, 0.38, 0.56, 32);
-                skirtGeo.scale(1.0, 1, 0.68);
-                addPictogramPart(skirtGeo, 'abdomen', [0, 0.16, 0]);
-            } else {
-                const abdomenGeo = new THREE.CylinderGeometry(0.26, 0.25, 0.44, 32);
-                abdomenGeo.scale(1.0, 1, 0.68);
-                addPictogramPart(abdomenGeo, 'abdomen', [0, 0.22, 0]);
-            }
-
-            const armX = isFemale ? 0.36 : 0.40;
-            const armRot = isFemale ? 0.14 : 0.08;
-            addSmoothLimb(0.075, 0.68, 'arms', [-armX, 0.52, 0], [0, 0, -armRot]);
-            addSmoothLimb(0.075, 0.68, 'arms', [armX, 0.52, 0], [0, 0, armRot]);
-
-            if (isFemale) {
-                addSmoothLimb(0.08, 0.66, 'legs', [-0.13, -0.46, 0]);
-                addSmoothLimb(0.08, 0.66, 'legs', [0.13, -0.46, 0]);
-            } else {
-                addSmoothLimb(0.095, 0.82, 'legs', [-0.14, -0.42, 0]);
-                addSmoothLimb(0.095, 0.82, 'legs', [0.14, -0.42, 0]);
-            }
-        }
-
-        function update3DColors() {
-            const palette = GENDER_PALETTE[currentGender];
-            Object.keys(partMeshes).forEach(catKey => {
-                const isSelected = catKey === currentMainCat;
-                const isHovered = catKey === hoveredCategory;
-                partMeshes[catKey].forEach(mesh => {
-                    if (isSelected) {
-                        mesh.material.color.setHex(palette.active);
-                        mesh.material.emissive.setHex(palette.emissive);
-                        mesh.material.emissiveIntensity = 0.48;
-                    } else if (isHovered) {
-                        mesh.material.color.setHex(palette.hover);
-                        mesh.material.emissive.setHex(palette.emissive);
-                        mesh.material.emissiveIntensity = 0.25;
-                    } else {
-                        mesh.material.color.setHex(palette.base);
-                        mesh.material.emissive.setHex(0x000000);
-                        mesh.material.emissiveIntensity = 0;
-                    }
-                    mesh.material.wireframe = isWireframe;
-                });
+            ['mild', 'moderate', 'severe'].forEach(k => {
+                document.getElementById(`sev-btn-${k}`).className = (k === level) ? styles[k] : styles.idle;
             });
         }
 
-        function onPointerMove(event) {
-            if (!renderer || !raycaster) return;
-            const rect = renderer.domElement.getBoundingClientRect();
-            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-            raycaster.setFromCamera(mouse, camera);
-            const intersects = raycaster.intersectObjects(interactiveObjects);
-            const badge = document.getElementById('hover-3d-badge');
-
-            if (intersects.length > 0) {
-                const cat = intersects[0].object.userData.category;
-                if (hoveredCategory !== cat) { hoveredCategory = cat; update3DColors(); }
-                renderer.domElement.style.cursor = 'pointer';
-                badge.textContent = `ชี้: ${bodyData[cat].name}`;
-            } else {
-                if (hoveredCategory !== null) { hoveredCategory = null; update3DColors(); }
-                renderer.domElement.style.cursor = 'grab';
-                badge.textContent = `เลือก: ${bodyData[currentMainCat].name}`;
-            }
-        }
-
-        function onPointerUp(event) {
-            const dist = Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y);
-            if (dist < 5 && hoveredCategory) selectMainCategory(hoveredCategory);
-        }
-
-        function toggleWireframe() {
-            isWireframe = !isWireframe;
-            const btn = document.getElementById('btn-xray');
-            btn.className = isWireframe
-                ? 'px-2.5 py-1 rounded text-[11px] font-bold bg-teal-600 text-white border border-teal-400 transition'
-                : 'px-2.5 py-1 rounded text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-600 transition';
+        function selectRegion(regionKey) {
+            currentRegion = regionKey;
             update3DColors();
-        }
+            renderRegionButtons();
+            const region = bodyRegions[regionKey];
+            document.getElementById('hover-3d-badge').textContent = region.name;
+            document.getElementById('ref-part-name').textContent = region.name;
+            document.getElementById('ref-gender-label').textContent = currentGender === 'male' ? 'ชาย' : 'หญิง';
+            document.getElementById('ref-gender-label').className = currentGender === 'male' ? 'text-sky-700' : 'text-pink-600';
 
-        function toggleAutoRotate() {
-            autoRotate = !autoRotate;
-            if (controls) controls.autoRotate = autoRotate;
-            const btn = document.getElementById('btn-rotate');
-            btn.textContent = autoRotate ? 'หมุนอัตโนมัติ: เปิด' : 'หมุนอัตโนมัติ: ปิด';
-            btn.className = autoRotate
-                ? 'px-2.5 py-1 rounded text-[11px] font-medium bg-teal-700/80 hover:bg-teal-600 text-white border border-teal-500/50 transition'
-                : 'px-2.5 py-1 rounded text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition';
-        }
-
-        function resetCamera() {
-            if (!camera || !controls) return;
-            camera.position.set(0, 0.1, 4.8);
-            controls.target.set(0, 0, 0);
-            controls.update();
-        }
-
-        function onWindowResize() {
-            const container = document.getElementById('canvas-3d-container');
-            if (!container || !renderer || !camera) return;
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        }
-
-        function animate3D() {
-            requestAnimationFrame(animate3D);
-            if (controls) controls.update();
-            else if (pictogramGroup && autoRotate) pictogramGroup.rotation.y += 0.01;
-            if (renderer && scene && camera) renderer.render(scene, camera);
-        }
-
-        function setGender(gender) {
-            currentGender = gender;
-            const btnMale = document.getElementById('btn-gender-male');
-            const btnFemale = document.getElementById('btn-gender-female');
-            const genderTag = document.getElementById('display-gender-tag');
-            const hoverBadge = document.getElementById('hover-3d-badge');
-
-            if (gender === 'male') {
-                btnMale.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white shadow-sm transition';
-                btnFemale.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-                genderTag.textContent = 'สรีระ: เพศชาย';
-                genderTag.className = 'inline-block px-2 py-0.5 rounded text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200';
-                hoverBadge.className = 'bg-slate-900/85 backdrop-blur-sm text-sky-300 text-xs font-semibold px-2.5 py-1 rounded border border-sky-500/50';
-            } else {
-                btnFemale.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-pink-500 text-white shadow-sm transition';
-                btnMale.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-                genderTag.textContent = 'สรีระ: เพศหญิง';
-                genderTag.className = 'inline-block px-2 py-0.5 rounded text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200';
-                hoverBadge.className = 'bg-slate-900/85 backdrop-blur-sm text-pink-300 text-xs font-semibold px-2.5 py-1 rounded border border-pink-500/50';
-            }
-
-            buildPictogramModel(gender);
-            selectSubOrgan(currentSubOrgan, true);
-        }
-
-        function renderMainCategories() {
-            const c = document.getElementById('main-category-buttons');
-            c.innerHTML = '';
-            Object.keys(bodyData).forEach(key => {
+            const list = document.getElementById('ref-symptoms-list');
+            list.innerHTML = '';
+            region[currentGender].forEach(sym => {
+                const li = document.createElement('li');
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `px-3 py-2 rounded-lg text-xs font-semibold border transition text-center ${
-                    key === currentMainCat
-                        ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-teal-50 hover:border-teal-300'
-                }`;
-                btn.textContent = bodyData[key].name;
-                btn.onclick = () => selectMainCategory(key);
-                c.appendChild(btn);
-            });
-        }
-
-        function selectMainCategory(catKey, targetSubKey = null, keepReport = false) {
-            currentMainCat = catKey;
-            update3DColors();
-            renderMainCategories();
-            document.getElementById('hover-3d-badge').textContent = `เลือก: ${bodyData[catKey].name}`;
-
-            const subContainer = document.getElementById('sub-category-buttons');
-            document.getElementById('sub-category-label').textContent = `1.2 ระบุอวัยวะย่อยในหมวด "${bodyData[catKey].name}"`;
-            subContainer.innerHTML = '';
-
-            const subKeys = Object.keys(bodyData[catKey].subOrgans);
-            subKeys.forEach(subKey => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.id = `btn-sub-${subKey}`;
-                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium border transition';
-                btn.textContent = bodyData[catKey].subOrgans[subKey].name;
-                btn.onclick = () => selectSubOrgan(subKey);
-                subContainer.appendChild(btn);
-            });
-
-            selectSubOrgan(targetSubKey || subKeys[0], keepReport);
-        }
-
-        function selectSubOrgan(subKey, keepReport = false) {
-            currentSubOrgan = subKey;
-            const organ = bodyData[currentMainCat].subOrgans[subKey];
-
-            Object.keys(bodyData[currentMainCat].subOrgans).forEach(k => {
-                const btn = document.getElementById(`btn-sub-${k}`);
-                if (btn) {
-                    btn.className = k === subKey
-                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white border border-slate-800 shadow-sm transition'
-                        : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:border-teal-500 transition';
-                }
-            });
-
-            document.getElementById('display-main-cat').textContent = `หมวดหมู่: ${bodyData[currentMainCat].name}`;
-            document.getElementById('display-organ-title').textContent = organ.name;
-            document.getElementById('organ-code-badge').textContent = `REF: ${organ.code}-${currentGender.toUpperCase()}`;
-            document.getElementById('display-organ-desc').textContent = organ.desc;
-
-            const commonContainer = document.getElementById('display-common-symptoms');
-            commonContainer.innerHTML = '';
-            organ.common.forEach(sym => {
-                const span = document.createElement('span');
-                span.className = 'px-2.5 py-1 rounded text-xs font-medium bg-white text-slate-700 border border-slate-200';
-                span.textContent = sym;
-                commonContainer.appendChild(span);
-            });
-
-            const quickContainer = document.getElementById('quick-symptom-tags');
-            quickContainer.innerHTML = '';
-            organ.quickTags.forEach(tag => {
-                if (subKey === 'pelvic_gender') {
-                    if (currentGender === 'male' && (tag.includes('ประจำเดือน') || tag.includes('ช่องคลอด'))) return;
-                    if (currentGender === 'female' && tag.includes('อัณฑะ')) return;
-                }
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition';
-                btn.textContent = `+ ${tag}`;
+                btn.className = 'w-full text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-400 hover:text-teal-800 transition flex items-center gap-1.5';
+                btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${currentGender === 'male' ? 'bg-sky-500' : 'bg-pink-500'} shrink-0"></span><span class="truncate">${sym}</span>`;
                 btn.onclick = () => {
                     const input = document.getElementById('symptom-input');
-                    input.value = input.value ? `${input.value}, ${tag}` : tag;
+                    input.value = sym;
+                    input.focus();
                 };
-                quickContainer.appendChild(btn);
+                li.appendChild(btn);
+                list.appendChild(li);
             });
-
-            if (!keepReport) document.getElementById('result-card').classList.add('hidden');
         }
 
-        function updateSeverityLabel(val) {
-            val = parseInt(val);
-            const badge = document.getElementById('severity-badge');
-            if (val <= 3) {
-                badge.textContent = `ระดับ ${val} - เล็กน้อย`;
-                badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
-            } else if (val <= 7) {
-                badge.textContent = `ระดับ ${val} - ปานกลาง`;
-                badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
-            } else {
-                badge.textContent = `ระดับ ${val} - รุนแรง/ฉุกเฉิน`;
-                badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200';
-            }
+        function renderRegionButtons() {
+            const c = document.getElementById('main-category-buttons');
+            c.innerHTML = '';
+            Object.keys(bodyRegions).forEach(k => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${k === currentRegion ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400'}`;
+                b.textContent = bodyRegions[k].name;
+                b.onclick = () => selectRegion(k);
+                c.appendChild(b);
+            });
         }
 
-        function evaluateSymptoms(customText = null) {
-            const text = (customText !== null ? customText : document.getElementById('symptom-input').value).trim();
-            const severity = parseInt(document.getElementById('severity-range').value);
+        function findBestKnowledgeMatch(queryText) {
+            const q = queryText.toLowerCase().replace(/\s+/g, '');
+            let bestMatch = null, bestScore = 0;
 
-            let targetMain = currentMainCat;
-            let targetSub = currentSubOrgan;
-            let matchedRule = null;
+            globalKnowledgeBase.forEach(item => {
+                let score = 0;
+                const cleanTitle = item.title.toLowerCase().replace(/\s+/g, '');
+                if (q.includes(cleanTitle) || (cleanTitle.includes(q) && q.length >= 3)) score += 12;
 
-            if (text.length > 0) {
-                const match = findBestClinicalMatch(text);
-                if (match.score > 0) {
-                    targetMain = match.mainKey;
-                    targetSub = match.subKey;
-                    matchedRule = match.rule;
-                    selectMainCategory(targetMain, targetSub, true);
+                item.keywords.forEach(kw => {
+                    const cKw = kw.toLowerCase().replace(/\s+/g, '');
+                    if (q.includes(cKw)) {
+                        score += cKw.length >= 4 ? 7 : 5;
+                    } else if (cKw.length >= 4 && cKw.includes(q) && q.length >= 3) {
+                        score += 3;
+                    }
+                });
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = item;
                 }
-            }
+            });
+            return { match: bestMatch, score: bestScore };
+        }
 
-            const organ = bodyData[targetMain].subOrgans[targetSub];
-            const advice = matchedRule || organ.defaultAdvice;
+        function askQuestion() {
+            const text = document.getElementById('symptom-input').value.trim();
+            if (!text) return;
+
+            const resultCard = document.getElementById('result-card');
+            const clarifyBox = document.getElementById('clarify-box');
+            const notFoundBox = document.getElementById('not-found-box');
+
+            const { match, score } = findBestKnowledgeMatch(text);
+
+            if (match && score > 0) {
+                clarifyBox.classList.add('hidden');
+                notFoundBox.classList.add('hidden');
+                renderResultCard(match, text);
+            } else {
+                pendingOriginalQuery = text;
+                resultCard.classList.add('hidden');
+                notFoundBox.classList.add('hidden');
+                document.getElementById('clarify-orig-query').textContent = text;
+                document.getElementById('clarify-input').value = '';
+                clarifyBox.classList.remove('hidden');
+                document.getElementById('clarify-input').focus();
+            }
+        }
+
+        function submitClarification() {
+            const extra = document.getElementById('clarify-input').value.trim();
+            const combinedText = `${pendingOriginalQuery} ${extra}`.trim();
+            const clarifyBox = document.getElementById('clarify-box');
+            const notFoundBox = document.getElementById('not-found-box');
+            const resultCard = document.getElementById('result-card');
+
+            clarifyBox.classList.add('hidden');
+            const { match, score } = findBestKnowledgeMatch(combinedText);
+
+            if (match && score > 0) {
+                notFoundBox.classList.add('hidden');
+                renderResultCard(match, combinedText);
+            } else {
+                resultCard.classList.add('hidden');
+                notFoundBox.classList.remove('hidden');
+            }
+        }
+
+        function renderResultCard(bestMatch, displayQuery) {
+            if (bestMatch.genderTag === 'female' && currentGender !== 'female') {
+                setGender('female');
+                showAutoSwitchToast('female');
+            } else if (bestMatch.genderTag === 'male' && currentGender !== 'male') {
+                setGender('male');
+                showAutoSwitchToast('male');
+            }
 
             const now = new Date();
             document.getElementById('report-timestamp').textContent =
-                now.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) + ' ' +
+                now.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) + ' • ' +
                 now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+            document.getElementById('res-title').textContent = bestMatch.title;
+            document.getElementById('res-query-echo').textContent = displayQuery;
+            document.getElementById('direct-qa-text').textContent = bestMatch.directAnswer;
+            document.getElementById('res-causes').textContent = bestMatch.causes;
 
-            const genderLabel = currentGender === 'female' ? 'เพศหญิง' : 'เพศชาย';
-            document.getElementById('res-title').textContent = `แนวทางการปฐมพยาบาลเบื้องต้น (${genderLabel}): ${organ.name}`;
-            document.getElementById('res-causes').textContent = advice.causes;
-            document.getElementById('res-donot').textContent = advice.donot;
-            document.getElementById('res-doctor').textContent = advice.doctor;
-
-            const directBox = document.getElementById('direct-qa-box');
-            if (text.length > 0) {
-                const qaRes = generateDirectAnswer(text);
-                directBox.classList.remove('hidden');
-                document.getElementById('direct-qa-text').textContent = qaRes.directText;
+            const gBadge = document.getElementById('res-gender-badge');
+            if (bestMatch.genderTag === 'male') {
+                gBadge.textContent = 'เฉพาะเพศชาย';
+                gBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-500/30 text-sky-200';
+            } else if (bestMatch.genderTag === 'female') {
+                gBadge.textContent = 'เฉพาะเพศหญิง';
+                gBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-pink-500/30 text-pink-200';
             } else {
-                directBox.classList.add('hidden');
+                gBadge.textContent = 'ใช้ได้ทั้งสองเพศ';
+                gBadge.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-700 text-slate-200';
             }
 
-            const stepsList = document.getElementById('res-steps');
-            stepsList.innerHTML = '';
-            advice.steps.forEach(step => {
-                const li = document.createElement('li');
-                li.textContent = step;
-                stepsList.appendChild(li);
-            });
-
-            const redFlagBox = document.getElementById('red-flag-box');
-            const urgencyTag = document.getElementById('res-urgency-tag');
-            const emergencyKeywords = ["หายใจไม่ออก", "แน่นหน้าอก", "หมดสติ", "อาเจียนเป็นเลือด", "สารเคมี", "สำลัก", "อ่อนแรง", "เลือดไหลไม่หยุด", "ด้านขวา", "ท้องน้อยขวา", "อัณฑะ"];
-            const hasEmergencyKw = emergencyKeywords.some(kw => text.includes(kw));
-
-            if (severity >= 8 || hasEmergencyKw) {
-                redFlagBox.classList.remove('hidden');
-                document.getElementById('red-flag-text').textContent = "พบตัวบ่งชี้ความรุนแรงระดับสูงหรืออาการกลุ่มเสี่ยงฉุกเฉิน แนะนำให้ปฏิบัติตามขั้นตอนปฐมพยาบาลเบื้องต้นเฉพาะส่วนที่ปลอดภัย และรีบติดต่อสถานพยาบาลหรือโทรสายด่วนฉุกเฉิน 1669 ทันที";
-                urgencyTag.textContent = "ระดับความเร่งด่วนสูง • พบแพทย์ด่วน";
-                urgencyTag.className = "self-start sm:self-auto px-3 py-1 rounded text-xs font-bold bg-rose-500/20 text-rose-200 border border-rose-400/50";
-            } else if (severity >= 4) {
-                redFlagBox.classList.add('hidden');
-                urgencyTag.textContent = "ระดับปานกลาง • เฝ้าระวังอาการ";
-                urgencyTag.className = "self-start sm:self-auto px-3 py-1 rounded text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/50";
+            const gNoteBox = document.getElementById('gender-note-box');
+            if (bestMatch.genderNote) {
+                gNoteBox.classList.remove('hidden');
+                document.getElementById('res-gender-note').textContent = bestMatch.genderNote;
             } else {
-                redFlagBox.classList.add('hidden');
-                urgencyTag.textContent = "ระดับเบื้องต้น • ดูแลตนเองได้";
-                urgencyTag.className = "self-start sm:self-auto px-3 py-1 rounded text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50";
+                gNoteBox.classList.add('hidden');
+            }
+
+            const fillList = (id, arr) => {
+                const el = document.getElementById(id);
+                el.innerHTML = '';
+                arr.forEach(s => { const li = document.createElement('li'); li.textContent = s; el.appendChild(li); });
+            };
+            fillList('res-steps', bestMatch.steps);
+            fillList('res-donot', bestMatch.donot);
+            fillList('res-doctor', bestMatch.redFlags);
+
+            const refsBox = document.getElementById('res-refs-box');
+            const refsEl = document.getElementById('res-refs');
+            refsEl.innerHTML = '';
+            if (bestMatch.refs && bestMatch.refs.length > 0) {
+                refsBox.classList.remove('hidden');
+                bestMatch.refs.forEach(r => {
+                    const div = document.createElement('div');
+                    div.innerHTML = r.url
+                        ? `• <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="text-teal-700 hover:underline">${r.label}</a>`
+                        : `• ${r.label}`;
+                    refsEl.appendChild(div);
+                });
+            } else {
+                refsBox.classList.add('hidden');
+            }
+
+            const q = displayQuery.toLowerCase();
+            const emergencyKw = ["อาเจียนเป็นเลือด", "ถ่ายดำ", "แน่นหน้าอก", "หายใจไม่ออก", "สำลัก", "สารเคมี", "ไส้ติ่ง", "อัณฑะ", "หมดสติ", "สโตรก", "ชัก", "งูกัด", "ไฟดูด", "แพ้รุนแรง", "ท้องนอกมดลูก", "หนังหุ้มปลายรัด", "แข็งตัวค้าง", "จมน้ำ", "แมงกะพรุน"];
+            const isUrgent = currentSeverity === 'severe' || emergencyKw.some(k => q.includes(k));
+            const urgencyTag = document.getElementById('res-urgency-tag');
+            document.getElementById('red-flag-alert').classList.toggle('hidden', !isUrgent);
+
+            if (isUrgent) {
+                urgencyTag.textContent = "พบแพทย์ด่วน / 1669";
+                urgencyTag.className = "self-start px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-200";
+            } else if (currentSeverity === 'moderate') {
+                urgencyTag.textContent = "เฝ้าระวังอาการ";
+                urgencyTag.className = "self-start px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200";
+            } else {
+                urgencyTag.textContent = "ดูแลเบื้องต้นได้";
+                urgencyTag.className = "self-start px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200";
             }
 
             const resultCard = document.getElementById('result-card');
@@ -1365,75 +1013,280 @@
         }
 
         function copyReportText() {
-            const organ = bodyData[currentMainCat].subOrgans[currentSubOrgan];
-            const genderLabel = currentGender === 'female' ? 'เพศหญิง' : 'เพศชาย';
-            const symptomText = document.getElementById('symptom-input').value.trim() || 'ไม่ได้ระบุรายละเอียดเพิ่มเติม';
-            const severity = document.getElementById('severity-range').value;
+            const title = document.getElementById('res-title').textContent;
+            const direct = document.getElementById('direct-qa-text').textContent;
             const causes = document.getElementById('res-causes').textContent;
-            const steps = Array.from(document.querySelectorAll('#res-steps li')).map((li, i) => `${i + 1}. ${li.textContent}`).join('\n');
-            const donot = document.getElementById('res-donot').textContent;
-            const doctor = document.getElementById('res-doctor').textContent;
-
-            const summary = `[MediCare Guide - สรุปการประเมินอาการเบื้องต้น (${genderLabel})]\nตำแหน่ง: ${bodyData[currentMainCat].name} > ${organ.name}\nอาการ/คำถาม: ${symptomText} (ระดับความรุนแรง: ${severity}/10)\n\nแนวโน้มสาเหตุเบื้องต้น:\n${causes}\n\nขั้นตอนการปฐมพยาบาลเบื้องต้น:\n${steps}\n\nข้อห้ามปฏิบัติ:\n${donot}\n\nเกณฑ์ที่ควรพบแพทย์ทันที:\n${doctor}`;
-
-            navigator.clipboard.writeText(summary).then(() => {
+            const steps = Array.from(document.querySelectorAll('#res-steps li')).map(li => '- ' + li.textContent).join('\n');
+            const donot = Array.from(document.querySelectorAll('#res-donot li')).map(li => '- ' + li.textContent).join('\n');
+            const flags = Array.from(document.querySelectorAll('#res-doctor li')).map(li => '- ' + li.textContent).join('\n');
+            navigator.clipboard.writeText(`[MediCare Guide] ${title}\n\nคำตอบตรงประเด็น:\n${direct}\n\nสาเหตุ:\n${causes}\n\nสิ่งที่ควรทำ:\n${steps}\n\nสิ่งที่ไม่ควรทำ:\n${donot}\n\nสัญญาณอันตราย:\n${flags}`).then(() => {
                 const btn = document.getElementById('btn-copy-report');
-                const originalHTML = btn.innerHTML;
-                btn.innerHTML = `<span class="text-teal-700 font-bold">✓ คัดลอกสรุปผลเรียบร้อยแล้ว</span>`;
-                setTimeout(() => { btn.innerHTML = originalHTML; }, 2500);
+                btn.textContent = 'คัดลอกแล้ว';
+                setTimeout(() => { btn.textContent = 'คัดลอก'; }, 2000);
             });
         }
 
-        document.getElementById('global-search').addEventListener('input', (e) => {
-            const dropdown = document.getElementById('search-results-dropdown');
-            const q = e.target.value.trim().toLowerCase();
-            if (!q) { dropdown.classList.add('hidden'); return; }
-            const matches = [];
-            Object.keys(bodyData).forEach(mainKey => {
-                const mainObj = bodyData[mainKey];
-                Object.keys(mainObj.subOrgans).forEach(subKey => {
-                    const subObj = mainObj.subOrgans[subKey];
-                    const allSearchable = [subObj.name, ...subObj.common, ...subObj.quickTags].join(' ').toLowerCase();
-                    if (allSearchable.includes(q)) {
-                        matches.push({
-                            mainKey, subKey, mainName: mainObj.name, subName: subObj.name,
-                            matchedTag: subObj.quickTags.find(t => t.toLowerCase().includes(q)) || subObj.common.find(c => c.toLowerCase().includes(q)) || subObj.name
-                        });
-                    }
+        // Three.js 3D Translucent Anatomy Engine (Skeleton + Blood Vessels + Organs)
+        let scene, camera, renderer, controls, pictogramGroup;
+        let partMeshes = {}, interactiveObjects = [], raycaster = null, mouse = null, hoveredCategory = null;
+        let isWireframe = false, autoRotate = true, pointerDownPos = { x: 0, y: 0 };
+        const PALETTE = {
+            male: { base: 0x38bdf8, hover: 0x7dd3fc, active: 0x0284c7, emissive: 0x0369a1 },
+            female: { base: 0xf472b6, hover: 0xf9a8d4, active: 0xdb2777, emissive: 0xbe185d }
+        };
+
+        function init3D() {
+            const container = document.getElementById('canvas-3d-container');
+            if (!container || typeof THREE === 'undefined') return;
+            try {
+                raycaster = new THREE.Raycaster();
+                mouse = new THREE.Vector2();
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.1, 100);
+                camera.position.set(0, 0.15, 4.4);
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                container.appendChild(renderer.domElement);
+
+                if (typeof THREE.OrbitControls !== 'undefined') {
+                    controls = new THREE.OrbitControls(camera, renderer.domElement);
+                    controls.enableDamping = true; controls.enablePan = false;
+                    controls.minDistance = 2.0; controls.maxDistance = 7.0;
+                    controls.autoRotate = autoRotate; controls.autoRotateSpeed = 1.4;
+                }
+                scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+                const kl = new THREE.DirectionalLight(0xffffff, 0.9); kl.position.set(3, 5, 4); scene.add(kl);
+                const bl = new THREE.DirectionalLight(0x93c5fd, 0.4); bl.position.set(-3, 2, -4); scene.add(bl);
+                const grid = new THREE.PolarGridHelper(1.1, 16, 4, 64, 0x64748b, 0x334155); grid.position.y = -1.05; scene.add(grid);
+
+                buildModel(currentGender);
+                renderer.domElement.addEventListener('pointermove', onPointerMove);
+                renderer.domElement.addEventListener('pointerdown', (e) => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+                renderer.domElement.addEventListener('pointerup', (e) => {
+                    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) < 5 && hoveredCategory) selectRegion(hoveredCategory);
                 });
+                window.addEventListener('resize', () => {
+                    if (!container || !renderer || !camera) return;
+                    camera.aspect = container.clientWidth / container.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(container.clientWidth, container.clientHeight);
+                });
+                (function animate() {
+                    requestAnimationFrame(animate);
+                    if (controls) controls.update();
+                    if (renderer && scene && camera) renderer.render(scene, camera);
+                })();
+            } catch (e) {}
+        }
+
+        function buildModel(gender) {
+            if (!scene) return;
+            if (pictogramGroup) scene.remove(pictogramGroup);
+            pictogramGroup = new THREE.Group();
+            scene.add(pictogramGroup);
+            partMeshes = {};
+            interactiveObjects = [];
+
+            const isF = gender === 'female';
+            const p = PALETTE[gender];
+
+            const makeShellMat = (cat) => {
+                const sel = cat === currentRegion;
+                return new THREE.MeshPhysicalMaterial({
+                    color: sel ? p.active : p.base,
+                    emissive: sel ? p.emissive : 0x000000,
+                    emissiveIntensity: sel ? 0.35 : 0,
+                    transparent: true,
+                    opacity: isWireframe ? 0.18 : (sel ? 0.38 : 0.24),
+                    roughness: 0.2,
+                    metalness: 0.05,
+                    depthWrite: false,
+                    wireframe: isWireframe
+                });
+            };
+
+            const boneMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 });
+            const arteryMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const veinMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+            const organMats = {
+                brain: new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.5 }),
+                heart: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 }),
+                lung: new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.6, transparent: true, opacity: 0.8 }),
+                liver: new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.5 }),
+                stomach: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }),
+                intestine: new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.6 }),
+                repro: new THREE.MeshStandardMaterial({ color: isF ? 0xec4899 : 0x0284c7, roughness: 0.4 })
+            };
+
+            const registerShell = (mesh, cat) => {
+                mesh.userData = { category: cat };
+                pictogramGroup.add(mesh);
+                if (!partMeshes[cat]) partMeshes[cat] = [];
+                partMeshes[cat].push(mesh);
+                interactiveObjects.push(mesh);
+            };
+
+            const addInner = (geo, mat, pos, rot = [0, 0, 0], scale = [1, 1, 1]) => {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(...pos);
+                m.rotation.set(...rot);
+                m.scale.set(...scale);
+                pictogramGroup.add(m);
+                return m;
+            };
+
+            // เปลือกนอก (Shell) สำหรับคลิกเลือกส่วนร่างกาย
+            const headPts = [
+                new THREE.Vector2(0.0, -0.22), new THREE.Vector2(0.11, -0.19),
+                new THREE.Vector2(0.17, -0.08), new THREE.Vector2(0.19, 0.06),
+                new THREE.Vector2(0.16, 0.19), new THREE.Vector2(0.09, 0.25), new THREE.Vector2(0.0, 0.27)
+            ];
+            const head = new THREE.Mesh(new THREE.LatheGeometry(headPts, 32), makeShellMat('head'));
+            head.position.set(0, 1.24, 0); head.scale.set(0.95, 1, 1.05);
+            registerShell(head, 'head');
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.07 : 0.085, isF ? 0.085 : 0.10, 0.16, 20), makeShellMat('head'));
+            neck.position.set(0, 0.98, 0);
+            registerShell(neck, 'head');
+
+            const chestPts = isF ? [
+                new THREE.Vector2(0.16, -0.22), new THREE.Vector2(0.21, -0.05),
+                new THREE.Vector2(0.25, 0.12), new THREE.Vector2(0.24, 0.20), new THREE.Vector2(0.12, 0.23), new THREE.Vector2(0.0, 0.23)
+            ] : [
+                new THREE.Vector2(0.20, -0.22), new THREE.Vector2(0.25, -0.02),
+                new THREE.Vector2(0.30, 0.14), new THREE.Vector2(0.28, 0.21), new THREE.Vector2(0.14, 0.24), new THREE.Vector2(0.0, 0.24)
+            ];
+            const chest = new THREE.Mesh(new THREE.LatheGeometry(chestPts, 32), makeShellMat('upper_torso'));
+            chest.position.set(0, 0.72, 0); chest.scale.set(1.05, 1, 0.65);
+            registerShell(chest, 'upper_torso');
+
+            const abPts = isF ? [
+                new THREE.Vector2(0.0, -0.24), new THREE.Vector2(0.20, -0.22),
+                new THREE.Vector2(0.29, -0.08), new THREE.Vector2(0.23, 0.10), new THREE.Vector2(0.16, 0.24)
+            ] : [
+                new THREE.Vector2(0.0, -0.22), new THREE.Vector2(0.21, -0.20),
+                new THREE.Vector2(0.24, -0.05), new THREE.Vector2(0.22, 0.10), new THREE.Vector2(0.20, 0.24)
+            ];
+            const abdomen = new THREE.Mesh(new THREE.LatheGeometry(abPts, 32), makeShellMat('abdomen'));
+            abdomen.position.set(0, 0.28, 0); abdomen.scale.set(1.05, 1, 0.65);
+            registerShell(abdomen, 'abdomen');
+
+            // แขน-ขา (เปลือก + กระดูกด้านใน)
+            const shX = isF ? 0.28 : 0.34;
+            const hipX = isF ? 0.13 : 0.135;
+
+            [-1, 1].forEach(side => {
+                const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.06 : 0.072, isF ? 0.048 : 0.058, 0.34, 20), makeShellMat('arms'));
+                arm1.position.set(side * shX, 0.68, 0); arm1.rotation.z = side * -0.16; registerShell(arm1, 'arms');
+                addInner(new THREE.CylinderGeometry(0.016, 0.014, 0.32, 10), boneMat, [side * shX, 0.68, 0], [0, 0, side * -0.16]);
+
+                const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.048 : 0.058, isF ? 0.036 : 0.044, 0.34, 20), makeShellMat('arms'));
+                arm2.position.set(side * (shX + 0.07), 0.36, 0.03); arm2.rotation.z = side * -0.06; registerShell(arm2, 'arms');
+                addInner(new THREE.CylinderGeometry(0.012, 0.010, 0.32, 10), boneMat, [side * (shX + 0.07), 0.36, 0.03], [0, 0, side * -0.06]);
+
+                const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.095 : 0.098, isF ? 0.068 : 0.072, 0.44, 20), makeShellMat('legs'));
+                leg1.position.set(side * hipX, -0.18, 0); registerShell(leg1, 'legs');
+                addInner(new THREE.CylinderGeometry(0.022, 0.018, 0.42, 12), boneMat, [side * hipX, -0.18, 0]);
+
+                const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.068 : 0.072, isF ? 0.046 : 0.050, 0.46, 20), makeShellMat('legs'));
+                leg2.position.set(side * hipX, -0.64, 0); registerShell(leg2, 'legs');
+                addInner(new THREE.CylinderGeometry(0.016, 0.014, 0.44, 10), boneMat, [side * hipX, -0.64, 0]);
             });
 
-            dropdown.innerHTML = '';
-            if (matches.length === 0) {
-                dropdown.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">ไม่พบอาการที่ตรงกับ "${e.target.value}"</div>`;
-            } else {
-                matches.forEach(m => {
-                    const item = document.createElement('button');
-                    item.type = 'button';
-                    item.className = 'w-full text-left px-3.5 py-2.5 hover:bg-teal-50 transition flex items-center justify-between gap-2';
-                    item.innerHTML = `<div><div class="text-xs font-bold text-slate-800">${m.matchedTag}</div><div class="text-[11px] text-slate-500">${m.mainName} &rsaquo; ${m.subName}</div></div><span class="text-[11px] font-semibold text-teal-700">เลือก &rarr;</span>`;
-                    item.onclick = () => {
-                        selectMainCategory(m.mainKey, m.subKey);
-                        document.getElementById('symptom-input').value = m.matchedTag;
-                        dropdown.classList.add('hidden');
-                        document.getElementById('global-search').value = '';
-                        evaluateSymptoms(m.matchedTag);
-                    };
-                    dropdown.appendChild(item);
-                });
+            // โครงกระดูกหลัก
+            for (let i = 0; i < 14; i++) {
+                addInner(new THREE.CylinderGeometry(0.028, 0.028, 0.035, 10), boneMat, [0, 0.96 - i * 0.06, -0.06]);
             }
-            dropdown.classList.remove('hidden');
-        });
+            for (let i = 0; i < 6; i++) {
+                const r = (isF ? 0.145 : 0.17) - (i === 5 ? 0.02 : 0);
+                addInner(new THREE.TorusGeometry(r, 0.010, 8, 24), boneMat, [0, 0.84 - i * 0.055, 0], [Math.PI / 2, 0, 0], [1.15, 0.65, 1]);
+            }
+            addInner(new THREE.TorusGeometry(isF ? 0.165 : 0.145, 0.024, 10, 24), boneMat, [0, 0.14, 0], [Math.PI / 2, 0, 0], [1.2, 0.65, 1]);
 
-        document.addEventListener('click', (e) => {
-            const searchInput = document.getElementById('global-search');
-            const dropdown = document.getElementById('search-results-dropdown');
-            if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.add('hidden');
-        });
+            // อวัยวะภายใน
+            addInner(new THREE.SphereGeometry(0.09, 16, 16), organMats.brain, [-0.04, 1.30, 0.01], [0, 0, 0], [0.85, 1.0, 1.2]);
+            addInner(new THREE.SphereGeometry(0.09, 16, 16), organMats.brain, [0.04, 1.30, 0.01], [0, 0, 0], [0.85, 1.0, 1.2]);
+            addInner(new THREE.SphereGeometry(0.065, 16, 16), organMats.heart, [0.035, 0.72, 0.04], [0, 0, -0.3], [0.9, 1.15, 0.85]);
+            addInner(new THREE.SphereGeometry(0.085, 16, 16), organMats.lung, [-0.09, 0.74, 0.0], [0, 0, 0.15], [0.85, 1.35, 0.75]);
+            addInner(new THREE.SphereGeometry(0.085, 16, 16), organMats.lung, [0.09, 0.74, 0.0], [0, 0, -0.15], [0.85, 1.35, 0.75]);
+            addInner(new THREE.BoxGeometry(0.14, 0.08, 0.09), organMats.liver, [-0.06, 0.50, 0.03], [0, 0, -0.15]);
+            addInner(new THREE.SphereGeometry(0.065, 14, 14), organMats.stomach, [0.06, 0.46, 0.03], [0, 0, 0.3], [1.2, 0.85, 0.85]);
+            addInner(new THREE.TorusGeometry(0.075, 0.025, 10, 20), organMats.intestine, [0, 0.32, 0.02], [0, 0, 0], [1.15, 0.9, 0.7]);
+
+            // อวัยวะเฉพาะเพศ
+            if (isF) {
+                addInner(new THREE.SphereGeometry(0.045, 12, 12), organMats.repro, [0, 0.16, 0.03], [0, 0, 0], [0.8, 1.2, 0.7]);
+                addInner(new THREE.SphereGeometry(0.020, 10, 10), organMats.repro, [-0.075, 0.18, 0.03]);
+                addInner(new THREE.SphereGeometry(0.020, 10, 10), organMats.repro, [0.075, 0.18, 0.03]);
+            } else {
+                addInner(new THREE.SphereGeometry(0.028, 12, 12), organMats.repro, [0, 0.12, 0.03]);
+                addInner(new THREE.SphereGeometry(0.024, 12, 12), organMats.repro, [-0.022, 0.05, 0.04]);
+                addInner(new THREE.SphereGeometry(0.024, 12, 12), organMats.repro, [0.022, 0.05, 0.04]);
+            }
+
+            // เส้นเลือดหลัก (แดง-ดำ)
+            addInner(new THREE.CylinderGeometry(0.011, 0.011, 0.90, 8), arteryMat, [0.018, 0.56, 0.01]);
+            addInner(new THREE.CylinderGeometry(0.011, 0.011, 0.90, 8), veinMat, [-0.018, 0.56, 0.01]);
+            [-1, 1].forEach(side => {
+                addInner(new THREE.CylinderGeometry(0.007, 0.006, 0.92, 6), arteryMat, [side * (hipX - 0.015), -0.34, 0.02]);
+                addInner(new THREE.CylinderGeometry(0.007, 0.006, 0.92, 6), veinMat, [side * (hipX + 0.015), -0.34, 0.02]);
+            });
+        }
+
+        function update3DColors() {
+            const p = PALETTE[currentGender];
+            Object.keys(partMeshes).forEach(cat => {
+                const sel = cat === currentRegion, hov = cat === hoveredCategory;
+                partMeshes[cat].forEach(m => {
+                    m.material.color.setHex(sel ? p.active : hov ? p.hover : p.base);
+                    m.material.emissive.setHex(sel || hov ? p.emissive : 0x000000);
+                    m.material.emissiveIntensity = sel ? 0.42 : hov ? 0.22 : 0;
+                    m.material.opacity = isWireframe ? 0.18 : (sel ? 0.38 : 0.24);
+                    m.material.wireframe = isWireframe;
+                });
+            });
+        }
+
+        function onPointerMove(e) {
+            if (!renderer || !raycaster) return;
+            const r = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+            mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(interactiveObjects);
+            const badge = document.getElementById('hover-3d-badge');
+            if (hits.length > 0) {
+                const cat = hits[0].object.userData.category;
+                if (hoveredCategory !== cat) { hoveredCategory = cat; update3DColors(); }
+                renderer.domElement.style.cursor = 'pointer';
+                badge.textContent = bodyRegions[cat].name;
+            } else {
+                if (hoveredCategory !== null) { hoveredCategory = null; update3DColors(); }
+                renderer.domElement.style.cursor = 'grab';
+                badge.textContent = bodyRegions[currentRegion].name;
+            }
+        }
+
+        function toggleWireframe() { isWireframe = !isWireframe; update3DColors(); }
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+            if (controls) controls.autoRotate = autoRotate;
+            document.getElementById('btn-rotate').textContent = autoRotate ? 'หมุน: เปิด' : 'หมุน: ปิด';
+        }
+        function resetCamera() { if (camera && controls) { camera.position.set(0, 0.15, 4.4); controls.target.set(0, 0, 0); controls.update(); } }
+
+        function setGender(gender) {
+            currentGender = gender;
+            const isM = gender === 'male';
+            document.getElementById('btn-gender-male').className = isM ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white transition' : 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+            document.getElementById('btn-gender-female').className = !isM ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-pink-500 text-white transition' : 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+            buildModel(gender);
+            selectRegion(currentRegion);
+        }
 
         init3D();
-        renderMainCategories();
-        selectMainCategory('head');
+        selectRegion('head');
     </script>
 </body>
 </html>
