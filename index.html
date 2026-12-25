@@ -32,7 +32,7 @@
                 </div>
                 <div>
                     <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">การรักษาเบื้องต้น</h1>
-                    <p class="text-[11px] text-slate-500">ระบบถาม-ตอบและปฐมพยาบาลเบื้องต้น (สำหรับใช้ในชีวิตประจำวัน)</p>
+                    <p class="text-[11px] text-slate-500">ระบบถาม-ตอบและปฐมพยาบาลเบื้องต้น (โมเดล 3D อนาโตมีแยกชั้น ชาย / หญิง)</p>
                 </div>
             </div>
             <a href="tel:1669" class="px-3.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5">
@@ -167,7 +167,7 @@
                                 <h4 class="text-[11px] font-bold text-sky-900 mb-0.5">ข้อแตกต่างระหว่างเพศ / กลุ่มวัย</h4>
                                 <p class="text-xs text-slate-700 leading-relaxed" id="res-gender-note"></p>
                             </div>
-                            <div id="const HIGHLIGHT_RED" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-xl">
+                            <div id="red-flag-alert" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-xl">
                                 <p class="text-xs font-bold text-rose-800">⚠️ พบสัญญาณเสี่ยงหรือความรุนแรงสูง ควรพบแพทย์หรือโทร 1669 ทันที</p>
                             </div>
                             <div>
@@ -531,7 +531,7 @@
         let layers = { skin: null, skeleton: null, vessels: null, organs: null };
         let layerState = { skin: true, skeleton: true, vessels: true, organs: true };
 
-        const HIGHLIGHT_RED = { hover: 0xef4444, active: 0xdc2626, emissive: 0x991b1b };
+        const HIGHLIGHT_RED = { hover: 0xf87171, active: 0xef4444, emissive: 0xdc2626 };
         const PALETTE = {
             male: { base: 0x38bdf8, hover: HIGHLIGHT_RED.hover, active: HIGHLIGHT_RED.active, emissive: HIGHLIGHT_RED.emissive },
             female: { base: 0xf472b6, hover: HIGHLIGHT_RED.hover, active: HIGHLIGHT_RED.active, emissive: HIGHLIGHT_RED.emissive }
